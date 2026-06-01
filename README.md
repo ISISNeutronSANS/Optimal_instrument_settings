@@ -14,6 +14,6 @@ The app models a vertical source, three upstream slits, the sample plane, an on-
 
 ## Running it
 
-Open `/tmp/workspace/dehoni/Optimal_instrument_settings/index.html` in a browser.
+Open `index.html` from this repository in a browser.
 
 The implementation is intentionally self-contained: plain HTML, CSS and JavaScript with no extra build step.
