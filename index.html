@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SANS slit settings calculator</title>
+    <link rel="stylesheet" href="./styles.css" />
+  </head>
+  <body>
+    <main>
+      <header class="panel">
+        <h1>SANS slit settings calculator</h1>
+        <p>
+          A lightweight straight-through beam calculator for ISIS SANS instruments. It models a vertical source, three upstream slits,
+          an on-axis slit 4 after the sample, and the detector plane to estimate sample footprint, detector umbra/penumbra, the effective
+          angular width on the detector, and the angular view on the source.
+        </p>
+      </header>
+
+      <section class="grid" aria-label="SANS slit settings app">
+        <form class="panel" data-form>
+          <fieldset>
+            <legend>Instrument preset</legend>
+            <label>
+              Instrument
+              <select name="instrument" data-preset></select>
+            </label>
+            <p class="note" data-preset-notes></p>
+          </fieldset>
+
+          <fieldset>
+            <legend>Beamline distances (m)</legend>
+            <div class="form-grid">
+              <label>Source to sample
+                <input name="sourceToSample" type="number" min="0" step="0.0001" />
+              </label>
+              <label>LS1 before sample
+                <input name="slit1Distance" type="number" min="0" step="0.0001" />
+              </label>
+              <label>LS2 before sample
+                <input name="slit2Distance" type="number" min="0" step="0.0001" />
+              </label>
+              <label>LS3 before sample
+                <input name="slit3Distance" type="number" min="0" step="0.0001" />
+              </label>
+              <label>LS4 after sample
+                <input name="slit4Distance" type="number" min="0" step="0.0001" />
+              </label>
+              <label>Detector distance LSD
+                <input name="detectorDistance" type="number" min="0" step="0.0001" />
+              </label>
+            </div>
+          </fieldset>
+
+          <fieldset>
+            <legend>Vertical openings (mm)</legend>
+            <div class="form-grid">
+              <label>Source height
+                <input name="sourceHeight" type="number" min="0" step="0.01" />
+              </label>
+              <label>Sample height
+                <input name="sampleHeight" type="number" min="0" step="0.01" />
+              </label>
+              <label>Slit 1 opening
+                <input name="slit1Height" type="number" min="0" step="0.01" />
+              </label>
+              <label>Slit 2 opening
+                <input name="slit2Height" type="number" min="0" step="0.01" />
+              </label>
+              <label>Slit 3 opening
+                <input name="slit3Height" type="number" min="0" step="0.01" />
+              </label>
+              <label>Slit 4 opening
+                <input name="slit4Height" type="number" min="0" step="0.01" />
+              </label>
+            </div>
+          </fieldset>
+
+          <p class="error" data-error hidden></p>
+          <small>
+            The calculator uses a 1D vertical phase-space model. For these presets, exact slit positions should still be treated as editable
+            starting values and adjusted against the instrument geometry or the papers you want to reproduce.
+          </small>
+        </form>
+
+        <div class="panel">
+          <h2>Calculated beam characteristics</h2>
+          <div class="results-grid">
+            <article class="result-card"><strong>Sample penumbra</strong><span data-output="sample-penumbra"></span></article>
+            <article class="result-card"><strong>Sample umbra</strong><span data-output="sample-umbra"></span></article>
+            <article class="result-card"><strong>Footprint / sample</strong><span data-output="sample-fill"></span></article>
+            <article class="result-card"><strong>Angular view on source</strong><span data-output="source-view"></span></article>
+            <article class="result-card"><strong>RMS source view</strong><span data-output="source-view-rms"></span></article>
+            <article class="result-card"><strong>Flux proxy</strong><span data-output="flux-proxy"></span></article>
+            <article class="result-card"><strong>Detector penumbra</strong><span data-output="detector-penumbra"></span></article>
+            <article class="result-card"><strong>Detector umbra</strong><span data-output="detector-umbra"></span></article>
+            <article class="result-card"><strong>Detector angular range</strong><span data-output="detector-angular"></span></article>
+            <article class="result-card"><strong>Detector RMS angular width</strong><span data-output="detector-angular-rms"></span></article>
+            <article class="result-card"><strong>Beam width/LSD</strong><span data-output="detector-size-angle"></span></article>
+          </div>
+
+          <div class="plots">
+            <section>
+              <h3>Sample intensity profile</h3>
+              <p data-profile-caption="sample"></p>
+              <svg data-profile="sample" role="img" aria-label="Sample beam intensity profile"></svg>
+            </section>
+            <section>
+              <h3>Detector intensity profile</h3>
+              <p data-profile-caption="detector"></p>
+              <svg data-profile="detector" role="img" aria-label="Detector beam intensity profile"></svg>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <script type="module" src="./app.mjs"></script>
+  </body>
+</html>
