@@ -17,11 +17,16 @@ Q = (4π / λ) sin(θ/2) ≈ (2π/λ) θ
 σ_Q/Q ≈
 
 sqrt(
-  (R1/L1)²
+  (R1/d1s)²
 + (R2/L2)²
 + (ΔRdet / L2)²
 )
 
+detector pixel size: ΔRdet
+source (first) aperture: R1
+distance of source aperture to sample: d1s
+aperture closest to sample: R4
+distance of sample aperture to detector: L2=LSD+d4s
 ---
 
 From spreadsheet:
@@ -51,7 +56,7 @@ where:
 σ_Q/Q ≈
 
 sqrt(
-  (R1/L1)²
+  (R1/d1s)²
 + (R2/L2)²
 + (ΔRdet/L2)²
 + (Δλ/λ)²
