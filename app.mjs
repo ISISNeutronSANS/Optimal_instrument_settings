@@ -17,10 +17,8 @@ const output = {
   detectorAngularRms: document.querySelector('[data-output="detector-angular-rms"]'),
   detectorSizeAngle: document.querySelector('[data-output="detector-size-angle"]'),
 };
-const sampleProfileCaption = document.querySelector('[data-profile-caption="sample"]');
-const detectorProfileCaption = document.querySelector('[data-profile-caption="detector"]');
-const samplePlot = document.querySelector('[data-profile="sample"]');
-const detectorPlot = document.querySelector('[data-profile="detector"]');
+const beamlineProfileCaption = document.querySelector('[data-profile-caption="beamline"]');
+const beamlinePlot = document.querySelector('[data-profile="beamline"]');
 
 function formatNumber(value, digits = 3) {
   return Number.isFinite(value) ? value.toFixed(digits) : '—';
@@ -53,59 +51,109 @@ function readForm() {
   return Object.fromEntries(new FormData(form).entries());
 }
 
-function drawProfile(svg, profile) {
+function createSvgNode(tag) {
+  return document.createElementNS('http://www.w3.org/2000/svg', tag);
+}
+
+function drawBeamline(svg, geometry) {
   svg.innerHTML = '';
-  const width = 460;
-  const height = 180;
-  const padding = 18;
+  const width = 860;
+  const height = 260;
+  const paddingX = 44;
+  const paddingY = 24;
   svg.setAttribute('viewBox', `0 0 ${width} ${height}`);
 
-  if (!profile.xs.length || profile.peak <= 0) {
+  if (!geometry || !geometry.components?.length) {
     return;
   }
 
-  const xMin = profile.xs[0];
-  const xMax = profile.xs[profile.xs.length - 1];
-  const xRange = Math.max(xMax - xMin, 1);
+  const zMin = geometry.sourceZ;
+  const zMax = geometry.detectorZ;
+  const zRange = Math.max(zMax - zMin, 1);
 
-  const points = profile.xs
-    .map((x, index) => {
-      const px = padding + ((x - xMin) / xRange) * (width - padding * 2);
-      const py = height - padding - (profile.intensity[index] / profile.peak) * (height - padding * 2);
-      return `${px},${py}`;
-    })
-    .join(' ');
+  const rayXValues = [];
+  const allRays = [...(geometry.detectorRays?.penumbra || []), ...(geometry.detectorRays?.umbra || [])];
+  for (const ray of allRays) {
+    for (const component of geometry.components) {
+      rayXValues.push(ray.x0 + ray.m * (component.z - geometry.sourceZ));
+    }
+  }
 
-  const axis = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  axis.setAttribute('x1', padding);
-  axis.setAttribute('x2', width - padding);
-  axis.setAttribute('y1', height - padding);
-  axis.setAttribute('y2', height - padding);
-  axis.setAttribute('class', 'plot-axis');
+  const maxHalfWidth = Math.max(
+    ...geometry.components.map((component) => Math.abs(component.halfWidth)),
+    ...rayXValues.map((x) => Math.abs(x)),
+    1,
+  );
+  const yScale = (height - paddingY * 2) / (maxHalfWidth * 2 * 1.1);
 
-  const mid = document.createElementNS('http://www.w3.org/2000/svg', 'line');
-  mid.setAttribute('x1', width / 2);
-  mid.setAttribute('x2', width / 2);
-  mid.setAttribute('y1', padding / 2);
-  mid.setAttribute('y2', height - padding);
-  mid.setAttribute('class', 'plot-midline');
+  const scaleZ = (z) => paddingX + ((z - zMin) / zRange) * (width - paddingX * 2);
+  const scaleX = (x) => height / 2 - x * yScale;
 
-  const polyline = document.createElementNS('http://www.w3.org/2000/svg', 'polyline');
-  polyline.setAttribute('points', points);
-  polyline.setAttribute('fill', 'none');
-  polyline.setAttribute('class', 'plot-line');
+  const midline = createSvgNode('line');
+  midline.setAttribute('x1', paddingX);
+  midline.setAttribute('x2', width - paddingX);
+  midline.setAttribute('y1', height / 2);
+  midline.setAttribute('y2', height / 2);
+  midline.setAttribute('class', 'beamline-axis');
+  svg.append(midline);
 
-  svg.append(axis, mid, polyline);
+  const componentGroup = createSvgNode('g');
+  componentGroup.setAttribute('class', 'beamline-components');
+
+  for (const component of geometry.components) {
+    const xPos = scaleZ(component.z);
+    const yTop = scaleX(component.halfWidth);
+    const yBottom = scaleX(-component.halfWidth);
+
+    const aperture = createSvgNode('line');
+    aperture.setAttribute('x1', xPos);
+    aperture.setAttribute('x2', xPos);
+    aperture.setAttribute('y1', yTop);
+    aperture.setAttribute('y2', yBottom);
+    aperture.setAttribute('class', `beamline-component beamline-${component.kind}`);
+    componentGroup.append(aperture);
+
+    const label = createSvgNode('text');
+    label.setAttribute('x', xPos);
+    label.setAttribute('y', yTop - 6);
+    label.setAttribute('text-anchor', 'middle');
+    label.setAttribute('class', 'beamline-label');
+    label.textContent = component.name;
+    componentGroup.append(label);
+  }
+
+  svg.append(componentGroup);
+
+  const raysGroup = createSvgNode('g');
+  raysGroup.setAttribute('class', 'beamline-rays');
+
+  function appendRay(ray, className) {
+    const line = createSvgNode('line');
+    line.setAttribute('x1', scaleZ(geometry.sourceZ));
+    line.setAttribute('x2', scaleZ(geometry.detectorZ));
+    line.setAttribute('y1', scaleX(ray.x0));
+    line.setAttribute('y2', scaleX(ray.x0 + ray.m * (geometry.detectorZ - geometry.sourceZ)));
+    line.setAttribute('class', className);
+    raysGroup.append(line);
+  }
+
+  for (const ray of geometry.detectorRays?.penumbra || []) {
+    appendRay(ray, 'beam-ray beam-ray-penumbra');
+  }
+
+  for (const ray of geometry.detectorRays?.umbra || []) {
+    appendRay(ray, 'beam-ray beam-ray-umbra');
+  }
+
+  svg.append(raysGroup);
 }
 
 function clearOutputs() {
   Object.values(output).forEach((node) => {
     node.textContent = '—';
   });
-  sampleProfileCaption.textContent = 'No valid sample profile.';
-  detectorProfileCaption.textContent = 'No valid detector profile.';
-  samplePlot.innerHTML = '';
-  detectorPlot.innerHTML = '';
+  beamlineProfileCaption.textContent = 'No valid beamline geometry.';
+  beamlinePlot.innerHTML = '';
 }
 
 function updateOutputs(result) {
@@ -122,11 +170,11 @@ function updateOutputs(result) {
   output.detectorAngularRms.textContent = formatMilliradians(result.detector.rmsAngularWidth);
   output.detectorSizeAngle.textContent = formatMilliradians(result.detector.beamAngularWidthFromSize);
 
-  sampleProfileCaption.textContent = `Sample profile: ${formatNumber(result.sample.penumbraWidth, 2)} mm penumbra, ${formatNumber(result.sample.umbraWidth, 2)} mm umbra.`;
-  detectorProfileCaption.textContent = `Detector profile: ${formatNumber(result.detector.penumbraWidth, 2)} mm penumbra, ${formatNumber(result.detector.umbraWidth, 2)} mm umbra.`;
+  beamlineProfileCaption.textContent = result.geometry.detectorRays.hasUmbra
+    ? 'Colored rays mark detector penumbra limits (orange) and umbra limits (green).'
+    : 'Colored rays mark detector penumbra limits (orange). Umbra has collapsed for this geometry.';
 
-  drawProfile(samplePlot, result.sample.profile);
-  drawProfile(detectorPlot, result.detector.profile);
+  drawBeamline(beamlinePlot, result.geometry);
 }
 
 function render() {

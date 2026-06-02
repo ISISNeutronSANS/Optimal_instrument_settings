@@ -80,6 +80,10 @@ fieldset {
   grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
 }
 
+.beamline-plot {
+  grid-column: 1 / -1;
+}
+
 label,
 .result-card strong {
   display: block;
@@ -138,19 +142,51 @@ svg {
   background: #fff;
 }
 
-.plot-axis,
-.plot-midline {
-  stroke: #a5b0c6;
-  stroke-width: 1;
+.beamline-axis {
+  stroke: #9aa7c5;
+  stroke-width: 1.2;
+  stroke-dasharray: 6 4;
 }
 
-.plot-midline {
-  stroke-dasharray: 4 4;
+.beamline-component {
+  stroke-width: 2.4;
+  stroke-linecap: round;
 }
 
-.plot-line {
-  stroke: var(--accent);
-  stroke-width: 2.5;
+.beamline-source {
+  stroke: #2f5ea8;
+}
+
+.beamline-slit {
+  stroke: #1e2738;
+}
+
+.beamline-sample {
+  stroke: #6a2ca0;
+}
+
+.beamline-detector {
+  stroke: #0d6e5f;
+}
+
+.beamline-label {
+  font-size: 10px;
+  fill: #3a4761;
+}
+
+.beam-ray {
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+
+.beam-ray-penumbra {
+  stroke: #cf4f00;
+  stroke-dasharray: 8 4;
+}
+
+.beam-ray-umbra {
+  stroke: #0f8d58;
 }
 
 small {

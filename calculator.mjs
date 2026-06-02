@@ -3,6 +3,22 @@ const DEFAULT_PROFILE_BINS = 501;
 const EPSILON = 1e-12;
 
 export const INSTRUMENT_PRESETS = {
+  LOQ: {
+    name: 'LOQ',
+    sourceToSample: 15.1,
+    slit1Distance: 9.5,
+    slit2Distance: 4.25,
+    slit3Distance: 0.75,
+    slit4Distance: 0.2,
+    detectorDistance: 4.0,
+    sourceHeight: 40,
+    slit1Height: 20,
+    slit2Height: 12,
+    slit3Height: 8,
+    slit4Height: 12,
+    sampleHeight: 10,
+    notes: 'LOQ preset uses practical seed geometry for a straight-through slit model. Distances are editable and should be tuned to the active LOQ configuration.',
+  },
   LARMOR: {
     name: 'LARMOR',
     sourceToSample: 25.3,
@@ -18,22 +34,6 @@ export const INSTRUMENT_PRESETS = {
     slit4Height: 12,
     sampleHeight: 10,
     notes: 'Source, sample and detector distances come from the public Mantid LARMOR definition. Slit distances are editable seed values inferred from available instrument monitor locations.',
-  },
-  SANS2D: {
-    name: 'SANS2D',
-    sourceToSample: 19.281,
-    slit1Distance: 12.064,
-    slit2Distance: 4.5,
-    slit3Distance: 1.344,
-    slit4Distance: 0.216,
-    detectorDistance: 4.0,
-    sourceHeight: 40,
-    slit1Height: 20,
-    slit2Height: 12,
-    slit3Height: 8,
-    slit4Height: 12,
-    sampleHeight: 10,
-    notes: 'Source, sample and detector distances come from the public Mantid SANS2D definition. Slit distances remain editable because exact jaw positions are configuration-dependent.',
   },
   ZOOM: {
     name: 'ZOOM',
@@ -115,6 +115,18 @@ function buildApertures(config, includeSlit4 = false) {
   }
 
   return apertures;
+}
+
+function buildBeamlineComponents(config, detectorHalfWidth) {
+  return [
+    { name: 'Source', z: -config.sourceToSample * 1000, halfWidth: config.sourceHeight / 2, kind: 'source' },
+    { name: 'Slit 1', z: -config.slit1Distance * 1000, halfWidth: config.slit1Height / 2, kind: 'slit' },
+    { name: 'Slit 2', z: -config.slit2Distance * 1000, halfWidth: config.slit2Height / 2, kind: 'slit' },
+    { name: 'Slit 3', z: -config.slit3Distance * 1000, halfWidth: config.slit3Height / 2, kind: 'slit' },
+    { name: 'Sample', z: 0, halfWidth: config.sampleHeight / 2, kind: 'sample' },
+    { name: 'Slit 4', z: config.slit4Distance * 1000, halfWidth: config.slit4Height / 2, kind: 'slit' },
+    { name: 'Detector', z: config.detectorDistance * 1000, halfWidth: detectorHalfWidth, kind: 'detector' },
+  ];
 }
 
 function sourceAcceptance(apertures, sourceSamples = DEFAULT_SOURCE_SAMPLES) {
@@ -245,6 +257,63 @@ function intensityProfile(acceptance, planeZ, profileBins = DEFAULT_PROFILE_BINS
   };
 }
 
+function deriveDetectorLimitingRays(acceptance, planeZ) {
+  const projectionDistance = planeZ - acceptance.sourceZ;
+  const projected = acceptance.records
+    .map((record) => ({
+      x0: record.x0,
+      mMin: record.mMin,
+      mMax: record.mMax,
+      minX: record.x0 + record.mMin * projectionDistance,
+      maxX: record.x0 + record.mMax * projectionDistance,
+    }))
+    .filter((record) => record.maxX - record.minX > EPSILON);
+
+  if (!projected.length) {
+    return {
+      penumbra: [],
+      umbra: [],
+      hasUmbra: false,
+    };
+  }
+
+  let penumbraLower = projected[0];
+  let penumbraUpper = projected[0];
+  let umbraLower = projected[0];
+  let umbraUpper = projected[0];
+
+  for (const record of projected) {
+    if (record.minX < penumbraLower.minX) {
+      penumbraLower = record;
+    }
+    if (record.maxX > penumbraUpper.maxX) {
+      penumbraUpper = record;
+    }
+    if (record.minX > umbraLower.minX) {
+      umbraLower = record;
+    }
+    if (record.maxX < umbraUpper.maxX) {
+      umbraUpper = record;
+    }
+  }
+
+  const hasUmbra = umbraUpper.maxX - umbraLower.minX > EPSILON;
+
+  return {
+    penumbra: [
+      { label: 'Penumbra lower', side: 'lower', x0: penumbraLower.x0, m: penumbraLower.mMin, detectorX: penumbraLower.minX },
+      { label: 'Penumbra upper', side: 'upper', x0: penumbraUpper.x0, m: penumbraUpper.mMax, detectorX: penumbraUpper.maxX },
+    ],
+    umbra: hasUmbra
+      ? [
+          { label: 'Umbra lower', side: 'lower', x0: umbraLower.x0, m: umbraLower.mMin, detectorX: umbraLower.minX },
+          { label: 'Umbra upper', side: 'upper', x0: umbraUpper.x0, m: umbraUpper.mMax, detectorX: umbraUpper.maxX },
+        ]
+      : [],
+    hasUmbra,
+  };
+}
+
 function widthToAngularWidth(widthMm, distanceM) {
   return distanceM > 0 ? widthMm / (distanceM * 1000) : 0;
 }
@@ -263,6 +332,13 @@ export function calculateBeamline(input) {
   const detectorProfile = intensityProfile(detectorAcceptance, config.detectorDistance * 1000);
   const sampleStats = angularStats(sampleAcceptance.records, sampleAcceptance.sourceStep);
   const detectorStats = angularStats(detectorAcceptance.records, detectorAcceptance.sourceStep);
+  const detectorRays = deriveDetectorLimitingRays(detectorAcceptance, config.detectorDistance * 1000);
+  const detectorHalfWidth = Math.max(
+    Math.abs(detectorProfile.minX),
+    Math.abs(detectorProfile.maxX),
+    config.sampleHeight / 2,
+    EPSILON,
+  );
 
   return {
     ok: true,
@@ -283,6 +359,12 @@ export function calculateBeamline(input) {
       rmsAngularWidth: detectorStats.rmsSlope,
       beamAngularWidthFromSize: widthToAngularWidth(detectorProfile.supportWidth, config.detectorDistance),
       profile: detectorProfile,
+    },
+    geometry: {
+      sourceZ: -config.sourceToSample * 1000,
+      detectorZ: config.detectorDistance * 1000,
+      components: buildBeamlineComponents(config, detectorHalfWidth),
+      detectorRays,
     },
   };
 }
