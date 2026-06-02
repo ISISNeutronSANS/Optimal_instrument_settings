@@ -289,7 +289,7 @@
       <div class="group">
         <h3>Openings (mm)</h3>
         <div class="grid">
-          <label>Source height <input id="sourceHeight" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>Source height <input id="sourceHeight" type="number" min="0.1" max="30" step="0.1" value="20"></label>
           <label>Sample height <input id="sampleHeight" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S1 opening <input id="S1" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S2 opening <input id="S2" type="number" min="0.1" step="0.1" value="20"></label>
@@ -301,11 +301,10 @@
       <div class="group">
         <h3>Distances (m)</h3>
         <div class="grid">
-          <label>LS1 (S1 to sample) <input id="LS1" type="number" step="0.01" readonly></label>
-          <label>LS2 (S2 to sample) <input id="LS2" type="number" step="0.01" readonly></label>
-          <label>LS3 (S3 to sample) <input id="LS3" type="number" step="0.01" readonly></label>
+          <label>LS1 (S1 to sample) <input id="LS1" type="number" step="0.01" readonly disabled></label>
+          <label>LS2 (S2 to sample) <input id="LS2" type="number" step="0.01" readonly disabled></label>
+          <label>LS3 (S3 to sample) <input id="LS3" type="number" step="0.01" readonly disabled></label>
           <label>LS4 (S4 to sample) <input id="LS4" type="number" step="0.01" readonly></label>
-          <label>LS5 (S5 after sample) <input id="LS5" type="number" step="0.01" readonly></label>
           <label>LSD (detector after sample) <input id="LSD" type="number" min="0.1" step="0.1" value="4"></label>
         </div>
         <label id="zoomLSDWrap" style="display: none; margin-top: 0.35rem;">
@@ -316,7 +315,7 @@
             <option value="9.6">9.6 m</option>
           </select>
         </label>
-        <div class="muted">S5 opening is fixed to sample opening in this simplified model. LSD is fixed for LARMOR and preset-selectable for ZOOM.</div>
+        <div class="muted">LSD is fixed for LARMOR and preset-selectable for ZOOM.</div>
       </div>
 
       <button id="calculateBtn" class="btn" type="button">Calculate</button>
@@ -357,7 +356,7 @@
       <section class="panel viz">
         <header>
           <h2>Beamline Schematic</h2>
-          <div class="viz-note">Source -> S1 -> S2 -> S3 -> S4 -> Sample -> S5 -> Detector</div>
+          <div class="viz-note">Source -> S1 -> S2 -> S3 -> S4 -> Sample -> Detector</div>
         </header>
         <svg id="beamSvg" viewBox="0 0 1120 470" aria-label="SANS beamline geometry"></svg>
       </section>
@@ -370,21 +369,19 @@
 
       const presets = {
         LARMOR: {
-          sourceToSample: 25.3,
+          sourceToSample: 15,
           LS1: 8.3,
           LS2: 4.9,
           LS3: 1.6,
           LS4: 0.22,
-          LS5: 0.45,
           LSD: 4.0
         },
         ZOOM: {
-          sourceToSample: 23.0,
+          sourceToSample: 6.9,
           LS1: 6.8,
           LS2: 2.6,
           LS3: 0.6,
           LS4: 0.12,
-          LS5: 0.45,
           LSD: 4.0
         }
       };
@@ -402,7 +399,6 @@
         LS2: document.getElementById("LS2"),
         LS3: document.getElementById("LS3"),
         LS4: document.getElementById("LS4"),
-        LS5: document.getElementById("LS5"),
         LSD: document.getElementById("LSD"),
         zoomLSDWrap: document.getElementById("zoomLSDWrap"),
         zoomLSDPreset: document.getElementById("zoomLSDPreset"),
@@ -446,7 +442,6 @@
         dom.LS2.value = p.LS2.toFixed(2);
         dom.LS3.value = p.LS3.toFixed(2);
         dom.LS4.value = p.LS4.toFixed(2);
-        dom.LS5.value = p.LS5.toFixed(2);
 
         if (dom.instrument.value === "LARMOR") {
           dom.zoomLSDWrap.style.display = "none";
@@ -468,8 +463,11 @@
         const instrument = dom.instrument.value || "LARMOR";
         const p = presets[instrument];
 
-        const sourceHeight = toPositive(dom.sourceHeight.value, 20);
+        const sourceHeight = clamp(toPositive(dom.sourceHeight.value, 20), 0.1, 30);
         const sampleHeight = toPositive(dom.sampleHeight.value, 20);
+
+        // Reflect clamped source value in the UI so users can see enforced limits.
+        dom.sourceHeight.value = sourceHeight.toFixed(1);
 
         const data = {
           instrument,
@@ -481,15 +479,13 @@
             S1: toPositive(dom.S1.value, 20),
             S2: toPositive(dom.S2.value, 20),
             S3: toPositive(dom.S3.value, 20),
-            S4: toPositive(dom.S4.value, 20),
-            S5: sampleHeight
+            S4: toPositive(dom.S4.value, 20)
           },
           distances: {
             S1: p.LS1,
             S2: p.LS2,
             S3: p.LS3,
-            S4: p.LS4,
-            S5: p.LS5
+            S4: p.LS4
           }
         };
 
@@ -504,7 +500,11 @@
         return num;
       }
 
-      function buildApertures(input, includeSample, includeS5) {
+      function clamp(value, min, max) {
+        return Math.min(max, Math.max(min, value));
+      }
+
+      function buildApertures(input, includeSample) {
         const items = [
           { name: "S1", z: -input.distances.S1, half: input.slitHeights.S1 / 2 },
           { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2 },
@@ -514,10 +514,6 @@
 
         if (includeSample) {
           items.push({ name: "Sample", z: 0, half: input.sampleHeight / 2 });
-        }
-
-        if (includeS5) {
-          items.push({ name: "S5", z: input.distances.S5, half: input.slitHeights.S5 / 2 });
         }
 
         return items;
@@ -600,8 +596,8 @@
         const sourceHalf = input.sourceHeight / 2;
         const sourceZ = -input.sourceToSample;
 
-        const upstreamOnly = buildApertures(input, false, false);
-        const throughDetector = buildApertures(input, true, true);
+        const upstreamOnly = buildApertures(input, false);
+        const throughDetector = buildApertures(input, true);
 
         const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, upstreamOnly, 121);
         const detectorIntervals = sweepIntervals(sourceHalf, sourceZ, input.LSD, throughDetector, 151);
@@ -727,7 +723,7 @@
         const bot = H - 36;
 
         const zMin = result.sourceZ;
-        const zMax = Math.max(input.LSD, input.distances.S5 + 0.2);
+        const zMax = Math.max(input.LSD, 0.2);
 
         const mapX = (z) => {
           const t = (z - zMin) / (zMax - zMin);
@@ -742,7 +738,6 @@
           input.slitHeights.S2 / 2,
           input.slitHeights.S3 / 2,
           input.slitHeights.S4 / 2,
-          input.slitHeights.S5 / 2,
           Math.abs(result.detectorEnvelope.min),
           Math.abs(result.detectorEnvelope.max)
         );
@@ -761,7 +756,6 @@
           { name: "S3", z: -input.distances.S3, half: input.slitHeights.S3 / 2, color: "#0d6a83" },
           { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2, color: "#0d6a83" },
           { name: "Sample", z: 0, half: input.sampleHeight / 2, color: "#7a6d00" },
-          { name: "S5", z: input.distances.S5, half: input.slitHeights.S5 / 2, color: "#0d6a83" },
           { name: "Det", z: input.LSD, half: Math.max(1, result.penumbraWidth / 2), color: "#43464f", detector: true }
         ];
 
@@ -834,14 +828,14 @@
             fromZ: -input.distances.S4,
             fromX: input.slitHeights.S4 / 2,
             toZ: input.LSD,
-            toX: input.slitHeights.S5 / 2,
+            toX: input.sampleHeight / 2,
             color: "rgba(13, 106, 131, 0.85)"
           },
           {
             fromZ: -input.distances.S4,
             fromX: -input.slitHeights.S4 / 2,
             toZ: input.LSD,
-            toX: -input.slitHeights.S5 / 2,
+            toX: -input.sampleHeight / 2,
             color: "rgba(13, 106, 131, 0.85)"
           }
         ];
@@ -862,7 +856,6 @@
           { a: -input.distances.S2, b: 0, label: "LS2" },
           { a: -input.distances.S3, b: 0, label: "LS3" },
           { a: -input.distances.S4, b: 0, label: "LS4" },
-          { a: 0, b: input.distances.S5, label: "LS5" },
           { a: 0, b: input.LSD, label: "LSD" }
         ];
 
