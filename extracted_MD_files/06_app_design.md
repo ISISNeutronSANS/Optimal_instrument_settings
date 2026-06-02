@@ -10,7 +10,7 @@
 
 \- R1, L1
 
-\- R2, L2
+\- R4, L2=LSD+d4s
 
 \- λ, Δλ
 
@@ -101,8 +101,6 @@
 \## Advanced tabs
 
 
-
-\- LOQ model (RESOL2)
 
 \- TOF integration
 

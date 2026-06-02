@@ -1,21 +1,23 @@
 # Instrument Geometry
 
 ## Slit layout (SANS)
-Source → S1 → S2 → S3 → Sample → S4 → Detector
+Source → S1 → S2 → S3 → S4 → Sample → S5 → Detector
 
 ---
 
 ## Definitions
 
 Slits:
-- S1, S2, S3: upstream collimation
-- S4: detector-side collimation
+- S1, S2, S3, S4: upstream collimation
+- S5: detector-side collimation
 
 Distances:
 
 - d1s: S1 → sample
 - d2s: S2 → sample
 - d3s: S3 → sample
+- d4s: S4 → sample
+- d5s: sample → S5
 - LSD: sample → detector
 
 ---

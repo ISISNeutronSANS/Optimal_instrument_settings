@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ISIS SANS Slit Optimizer</title>
+  <style>
+    :root {
+      --bg-0: #f4f1ea;
+      --bg-1: #e9dfcf;
+      --ink-0: #1f2430;
+      --ink-1: #4f5868;
+      --brand-0: #0d6a83;
+      --brand-1: #d25f2f;
+      --ok: #1b7f3d;
+      --warn: #a45508;
+      --bad: #a01f2e;
+      --card: #fffaf1;
+      --line: #cbbca5;
+      --shadow: rgba(31, 36, 48, 0.14);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: "IBM Plex Sans", "Segoe UI", sans-serif;
+      color: var(--ink-0);
+      background:
+        radial-gradient(circle at 12% 8%, rgba(210, 95, 47, 0.20), transparent 32%),
+        radial-gradient(circle at 88% 14%, rgba(13, 106, 131, 0.22), transparent 34%),
+        linear-gradient(150deg, var(--bg-0), var(--bg-1));
+      min-height: 100vh;
+      padding: 1.3rem;
+    }
+
+    .shell {
+      max-width: 1260px;
+      margin: 0 auto;
+      display: grid;
+      gap: 1rem;
+      grid-template-columns: 390px minmax(0, 1fr);
+      animation: rise 460ms ease-out;
+    }
+
+    .panel {
+      background: color-mix(in srgb, var(--card) 93%, white);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      box-shadow: 0 6px 14px var(--shadow);
+      overflow: hidden;
+    }
+
+    .panel h2,
+    .panel h3 {
+      margin: 0;
+      font-family: "IBM Plex Serif", Georgia, serif;
+      letter-spacing: 0.02em;
+    }
+
+    .controls {
+      padding: 1rem;
+      display: grid;
+      gap: 0.85rem;
+      align-content: start;
+    }
+
+    .title {
+      display: grid;
+      gap: 0.2rem;
+      margin-bottom: 0.3rem;
+    }
+
+    .title h1 {
+      margin: 0;
+      font-family: "IBM Plex Serif", Georgia, serif;
+      color: var(--brand-0);
+      font-size: clamp(1.25rem, 2.4vw, 1.6rem);
+      line-height: 1.1;
+    }
+
+    .title p {
+      margin: 0;
+      color: var(--ink-1);
+      font-size: 0.94rem;
+    }
+
+    .group {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      padding: 0.75rem;
+      background: rgba(255, 255, 255, 0.55);
+      display: grid;
+      gap: 0.55rem;
+    }
+
+    .group h3 {
+      font-size: 1rem;
+      color: var(--brand-1);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 0.55rem;
+    }
+
+    label {
+      display: grid;
+      gap: 0.18rem;
+      font-size: 0.84rem;
+      color: var(--ink-1);
+    }
+
+    input,
+    select,
+    button {
+      font: inherit;
+      border-radius: 8px;
+      border: 1px solid #b8a98f;
+      padding: 0.42rem 0.55rem;
+      background: #fff;
+      color: var(--ink-0);
+    }
+
+    input:focus,
+    select:focus,
+    button:focus {
+      outline: 2px solid color-mix(in srgb, var(--brand-0) 68%, white);
+      outline-offset: 1px;
+    }
+
+    .muted {
+      font-size: 0.8rem;
+      color: var(--ink-1);
+    }
+
+    .btn {
+      background: linear-gradient(120deg, var(--brand-0), #1f8598);
+      border: none;
+      color: white;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 160ms ease, box-shadow 160ms ease;
+      margin-top: 0.2rem;
+    }
+
+    .btn:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 7px 12px rgba(13, 106, 131, 0.25);
+    }
+
+    .right {
+      display: grid;
+      gap: 1rem;
+      grid-template-rows: auto auto;
+    }
+
+    .metrics {
+      padding: 1rem;
+      display: grid;
+      gap: 0.7rem;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-content: start;
+    }
+
+    .metric {
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: rgba(255, 255, 255, 0.62);
+      padding: 0.65rem;
+      min-height: 78px;
+    }
+
+    .metric .k {
+      color: var(--ink-1);
+      font-size: 0.82rem;
+      margin-bottom: 0.25rem;
+    }
+
+    .metric .v {
+      font-family: "IBM Plex Serif", Georgia, serif;
+      font-size: 1.18rem;
+      color: var(--ink-0);
+    }
+
+    .warnings {
+      grid-column: 1 / -1;
+      border: 1px solid #e0c39e;
+      border-radius: 10px;
+      background: rgba(255, 246, 231, 0.95);
+      padding: 0.68rem;
+      min-height: 44px;
+    }
+
+    .warnings .ok {
+      color: var(--ok);
+    }
+
+    .warnings .warn {
+      color: var(--warn);
+      font-weight: 600;
+    }
+
+    .warnings .bad {
+      color: var(--bad);
+      font-weight: 600;
+    }
+
+    .viz {
+      padding: 0.7rem;
+    }
+
+    .viz header {
+      display: flex;
+      justify-content: space-between;
+      gap: 1rem;
+      align-items: baseline;
+      margin: 0.1rem 0 0.5rem;
+      padding: 0 0.2rem;
+    }
+
+    .viz h2 {
+      color: var(--brand-0);
+      font-size: 1.05rem;
+    }
+
+    .viz-note {
+      color: var(--ink-1);
+      font-size: 0.83rem;
+    }
+
+    svg {
+      width: 100%;
+      height: auto;
+      display: block;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.88), rgba(250, 245, 236, 0.84));
+      border: 1px solid var(--line);
+      border-radius: 10px;
+    }
+
+    .foot {
+      grid-column: 1 / -1;
+      font-size: 0.8rem;
+      color: var(--ink-1);
+    }
+
+    @keyframes rise {
+      from {
+        transform: translateY(8px);
+        opacity: 0;
+      }
+      to {
+        transform: translateY(0);
+        opacity: 1;
+      }
+    }
+
+    @media (max-width: 960px) {
+      .shell {
+        grid-template-columns: 1fr;
+      }
+
+      .metrics {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="shell">
+    <section class="panel controls">
+      <div class="title">
+        <h1>ISIS SANS Slit Optimizer</h1>
+        <p>Straight-through vertical beam model with ray-traced umbra and penumbra.</p>
+      </div>
+
+      <div class="group">
+        <h3>Instrument</h3>
+        <label>
+          Select instrument
+          <select id="instrument"></select>
+        </label>
+        <div class="muted" id="presetSummary"></div>
+      </div>
+
+      <div class="group">
+        <h3>Openings (mm)</h3>
+        <div class="grid">
+          <label>Source height <input id="sourceHeight" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>Sample height <input id="sampleHeight" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>S1 opening <input id="S1" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>S2 opening <input id="S2" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>S3 opening <input id="S3" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>S4 opening <input id="S4" type="number" min="0.1" step="0.1" value="20"></label>
+        </div>
+      </div>
+
+      <div class="group">
+        <h3>Distances (m)</h3>
+        <div class="grid">
+          <label>LS1 (S1 to sample) <input id="LS1" type="number" step="0.01" readonly></label>
+          <label>LS2 (S2 to sample) <input id="LS2" type="number" step="0.01" readonly></label>
+          <label>LS3 (S3 to sample) <input id="LS3" type="number" step="0.01" readonly></label>
+          <label>LS4 (S4 to sample) <input id="LS4" type="number" step="0.01" readonly></label>
+          <label>LS5 (S5 after sample) <input id="LS5" type="number" step="0.01" readonly></label>
+          <label>LSD (detector after sample) <input id="LSD" type="number" min="0.1" step="0.1" value="4"></label>
+        </div>
+        <label id="zoomLSDWrap" style="display: none; margin-top: 0.35rem;">
+          ZOOM detector distance preset
+          <select id="zoomLSDPreset">
+            <option value="4.0">4.0 m</option>
+            <option value="8.0">8.0 m</option>
+            <option value="9.6">9.6 m</option>
+          </select>
+        </label>
+        <div class="muted">S5 opening is fixed to sample opening in this simplified model. LSD is fixed for LARMOR and preset-selectable for ZOOM.</div>
+      </div>
+
+      <button id="calculateBtn" class="btn" type="button">Calculate</button>
+    </section>
+
+    <section class="right">
+      <section class="panel metrics" id="metricsPanel">
+        <article class="metric">
+          <div class="k">Beam footprint at sample</div>
+          <div class="v" id="mFootprint">-</div>
+        </article>
+        <article class="metric">
+          <div class="k">Umbra width at detector</div>
+          <div class="v" id="mUmbra">-</div>
+        </article>
+        <article class="metric">
+          <div class="k">Penumbra width at detector</div>
+          <div class="v" id="mPenumbra">-</div>
+        </article>
+        <article class="metric">
+          <div class="k">Effective angular width at detector</div>
+          <div class="v" id="mEffAngle">-</div>
+        </article>
+        <article class="metric">
+          <div class="k">Angular source view at sample</div>
+          <div class="v" id="mSourceView">-</div>
+        </article>
+        <article class="metric">
+          <div class="k">Phase-space flux proxy</div>
+          <div class="v" id="mFlux">-</div>
+        </article>
+        <div class="warnings" id="warningsBox"></div>
+        <div class="foot">
+          The app estimates geometric acceptance using straight-line ray tracing and a simple phase-space proxy.
+        </div>
+      </section>
+
+      <section class="panel viz">
+        <header>
+          <h2>Beamline Schematic</h2>
+          <div class="viz-note">Source -> S1 -> S2 -> S3 -> S4 -> Sample -> S5 -> Detector</div>
+        </header>
+        <svg id="beamSvg" viewBox="0 0 1120 470" aria-label="SANS beamline geometry"></svg>
+      </section>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      "use strict";
+
+      const presets = {
+        LARMOR: {
+          sourceToSample: 25.3,
+          LS1: 8.3,
+          LS2: 4.9,
+          LS3: 1.6,
+          LS4: 0.22,
+          LS5: 0.45,
+          LSD: 4.0
+        },
+        ZOOM: {
+          sourceToSample: 23.0,
+          LS1: 6.8,
+          LS2: 2.6,
+          LS3: 0.6,
+          LS4: 0.12,
+          LS5: 0.45,
+          LSD: 4.0
+        }
+      };
+
+      const dom = {
+        instrument: document.getElementById("instrument"),
+        presetSummary: document.getElementById("presetSummary"),
+        sourceHeight: document.getElementById("sourceHeight"),
+        sampleHeight: document.getElementById("sampleHeight"),
+        S1: document.getElementById("S1"),
+        S2: document.getElementById("S2"),
+        S3: document.getElementById("S3"),
+        S4: document.getElementById("S4"),
+        LS1: document.getElementById("LS1"),
+        LS2: document.getElementById("LS2"),
+        LS3: document.getElementById("LS3"),
+        LS4: document.getElementById("LS4"),
+        LS5: document.getElementById("LS5"),
+        LSD: document.getElementById("LSD"),
+        zoomLSDWrap: document.getElementById("zoomLSDWrap"),
+        zoomLSDPreset: document.getElementById("zoomLSDPreset"),
+        calculateBtn: document.getElementById("calculateBtn"),
+        mFootprint: document.getElementById("mFootprint"),
+        mUmbra: document.getElementById("mUmbra"),
+        mPenumbra: document.getElementById("mPenumbra"),
+        mEffAngle: document.getElementById("mEffAngle"),
+        mSourceView: document.getElementById("mSourceView"),
+        mFlux: document.getElementById("mFlux"),
+        warningsBox: document.getElementById("warningsBox"),
+        beamSvg: document.getElementById("beamSvg")
+      };
+
+      function init() {
+        Object.keys(presets).forEach((name) => {
+          const option = document.createElement("option");
+          option.value = name;
+          option.textContent = name;
+          dom.instrument.appendChild(option);
+        });
+
+        dom.instrument.addEventListener("change", onInstrumentChanged);
+        dom.zoomLSDPreset.addEventListener("change", onZoomLSDPresetChanged);
+        dom.calculateBtn.addEventListener("click", calculateAndRender);
+
+        onInstrumentChanged();
+      }
+
+      function onZoomLSDPresetChanged() {
+        if (dom.instrument.value !== "ZOOM") {
+          return;
+        }
+        dom.LSD.value = Number(dom.zoomLSDPreset.value).toFixed(2);
+        calculateAndRender();
+      }
+
+      function onInstrumentChanged() {
+        const p = presets[dom.instrument.value] || presets.LARMOR;
+        dom.LS1.value = p.LS1.toFixed(2);
+        dom.LS2.value = p.LS2.toFixed(2);
+        dom.LS3.value = p.LS3.toFixed(2);
+        dom.LS4.value = p.LS4.toFixed(2);
+        dom.LS5.value = p.LS5.toFixed(2);
+
+        if (dom.instrument.value === "LARMOR") {
+          dom.zoomLSDWrap.style.display = "none";
+          dom.LSD.readOnly = true;
+          dom.LSD.value = p.LSD.toFixed(2);
+          dom.presetSummary.textContent = "Source to sample distance: " + p.sourceToSample.toFixed(2) + " m, detector fixed at 4.00 m";
+        } else {
+          dom.zoomLSDWrap.style.display = "grid";
+          dom.LSD.readOnly = true;
+          dom.zoomLSDPreset.value = Number(p.LSD).toFixed(1);
+          dom.LSD.value = Number(dom.zoomLSDPreset.value).toFixed(2);
+          dom.presetSummary.textContent = "Source to sample distance: " + p.sourceToSample.toFixed(2) + " m, detector preset: 4.0 / 8.0 / 9.6 m";
+        }
+
+        calculateAndRender();
+      }
+
+      function getInputs() {
+        const instrument = dom.instrument.value || "LARMOR";
+        const p = presets[instrument];
+
+        const sourceHeight = toPositive(dom.sourceHeight.value, 20);
+        const sampleHeight = toPositive(dom.sampleHeight.value, 20);
+
+        const data = {
+          instrument,
+          sourceToSample: p.sourceToSample,
+          LSD: instrument === "ZOOM" ? toPositive(dom.zoomLSDPreset.value, p.LSD) : p.LSD,
+          sourceHeight,
+          sampleHeight,
+          slitHeights: {
+            S1: toPositive(dom.S1.value, 20),
+            S2: toPositive(dom.S2.value, 20),
+            S3: toPositive(dom.S3.value, 20),
+            S4: toPositive(dom.S4.value, 20),
+            S5: sampleHeight
+          },
+          distances: {
+            S1: p.LS1,
+            S2: p.LS2,
+            S3: p.LS3,
+            S4: p.LS4,
+            S5: p.LS5
+          }
+        };
+
+        return data;
+      }
+
+      function toPositive(value, fallback) {
+        const num = Number(value);
+        if (!Number.isFinite(num) || num <= 0) {
+          return fallback;
+        }
+        return num;
+      }
+
+      function buildApertures(input, includeSample, includeS5) {
+        const items = [
+          { name: "S1", z: -input.distances.S1, half: input.slitHeights.S1 / 2 },
+          { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2 },
+          { name: "S3", z: -input.distances.S3, half: input.slitHeights.S3 / 2 },
+          { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2 }
+        ];
+
+        if (includeSample) {
+          items.push({ name: "Sample", z: 0, half: input.sampleHeight / 2 });
+        }
+
+        if (includeS5) {
+          items.push({ name: "S5", z: input.distances.S5, half: input.slitHeights.S5 / 2 });
+        }
+
+        return items;
+      }
+
+      function intervalAtZFromSourcePoint(sourceX, sourceZ, targetZ, apertures) {
+        let mMin = -Infinity;
+        let mMax = Infinity;
+
+        for (const ap of apertures) {
+          const dz = ap.z - sourceZ;
+          if (Math.abs(dz) < 1e-12) {
+            if (Math.abs(sourceX) > ap.half) {
+              return null;
+            }
+            continue;
+          }
+
+          const low = (-ap.half - sourceX) / dz;
+          const high = (ap.half - sourceX) / dz;
+          const localMin = Math.min(low, high);
+          const localMax = Math.max(low, high);
+
+          mMin = Math.max(mMin, localMin);
+          mMax = Math.min(mMax, localMax);
+
+          if (mMin > mMax) {
+            return null;
+          }
+        }
+
+        const dzTarget = targetZ - sourceZ;
+        const xLow = sourceX + mMin * dzTarget;
+        const xHigh = sourceX + mMax * dzTarget;
+        return [Math.min(xLow, xHigh), Math.max(xLow, xHigh)];
+      }
+
+      function sweepIntervals(sourceHalf, sourceZ, targetZ, apertures, samples) {
+        const intervals = [];
+        for (let i = 0; i < samples; i += 1) {
+          const t = samples === 1 ? 0 : i / (samples - 1);
+          const x0 = -sourceHalf + 2 * sourceHalf * t;
+          const interval = intervalAtZFromSourcePoint(x0, sourceZ, targetZ, apertures);
+          if (interval) {
+            intervals.push(interval);
+          }
+        }
+        return intervals;
+      }
+
+      function unionWidth(intervals) {
+        if (!intervals.length) {
+          return 0;
+        }
+        const min = Math.min(...intervals.map((v) => v[0]));
+        const max = Math.max(...intervals.map((v) => v[1]));
+        return Math.max(0, max - min);
+      }
+
+      function intersectionWidth(intervals) {
+        if (!intervals.length) {
+          return 0;
+        }
+        const low = Math.max(...intervals.map((v) => v[0]));
+        const high = Math.min(...intervals.map((v) => v[1]));
+        return Math.max(0, high - low);
+      }
+
+      function beamEnvelope(intervals) {
+        if (!intervals.length) {
+          return { min: 0, max: 0 };
+        }
+        return {
+          min: Math.min(...intervals.map((v) => v[0])),
+          max: Math.max(...intervals.map((v) => v[1]))
+        };
+      }
+
+      function calculate(input) {
+        const sourceHalf = input.sourceHeight / 2;
+        const sourceZ = -input.sourceToSample;
+
+        const upstreamOnly = buildApertures(input, false, false);
+        const throughDetector = buildApertures(input, true, true);
+
+        const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, upstreamOnly, 121);
+        const detectorIntervals = sweepIntervals(sourceHalf, sourceZ, input.LSD, throughDetector, 151);
+
+        const footprintWidth = unionWidth(sampleIntervals);
+        const penumbraWidth = unionWidth(detectorIntervals);
+        const umbraWidth = intersectionWidth(detectorIntervals);
+
+        const effectiveAngularWidthRad = (penumbraWidth / 1000) / input.LSD;
+
+        const sourceViewCandidates = [
+          sourceHalf / input.sourceToSample,
+          (input.slitHeights.S1 / 2) / input.distances.S1,
+          (input.slitHeights.S2 / 2) / input.distances.S2,
+          (input.slitHeights.S3 / 2) / input.distances.S3,
+          (input.slitHeights.S4 / 2) / input.distances.S4
+        ];
+        const sourceViewRad = Math.min(...sourceViewCandidates);
+
+        const fluxProxy = footprintWidth * sourceViewRad * input.sourceHeight;
+
+        const warnings = detectCollimationWarnings(input, sourceViewCandidates);
+
+        return {
+          footprintWidth,
+          umbraWidth,
+          penumbraWidth,
+          effectiveAngularWidthRad,
+          sourceViewRad,
+          fluxProxy,
+          warnings,
+          sourceZ,
+          sampleIntervals,
+          detectorIntervals,
+          sampleEnvelope: beamEnvelope(sampleIntervals),
+          detectorEnvelope: beamEnvelope(detectorIntervals)
+        };
+      }
+
+      function detectCollimationWarnings(input, sourceViewCandidates) {
+        const eps = 1.02;
+        const warnings = [];
+
+        const names = ["Source", "S1", "S2", "S3", "S4"];
+        const vals = sourceViewCandidates;
+
+        for (let i = 0; i < vals.length - 1; i += 1) {
+          const upstream = vals[i];
+          const downstream = vals[i + 1];
+
+          if (upstream < downstream / eps) {
+            if (names[i] !== "Source") {
+              warnings.push({ level: "bad", text: "Instrument is overcollimated at slit " + names[i] + "." });
+            }
+          }
+
+          if (downstream > upstream * eps) {
+            warnings.push({ level: "warn", text: "Instrument is undercollimated at slit " + names[i + 1] + "." });
+          }
+        }
+
+        if (input.sampleHeight < Math.min(input.slitHeights.S3, input.slitHeights.S4) * 0.7) {
+          warnings.push({ level: "warn", text: "Sample aperture is restrictive relative to upstream slits." });
+        }
+
+        return uniqueWarnings(warnings);
+      }
+
+      function uniqueWarnings(items) {
+        const seen = new Set();
+        const out = [];
+        for (const item of items) {
+          if (!seen.has(item.text)) {
+            seen.add(item.text);
+            out.push(item);
+          }
+        }
+        return out;
+      }
+
+      function setOutputs(result) {
+        dom.mFootprint.textContent = formatMm(result.footprintWidth);
+        dom.mUmbra.textContent = formatMm(result.umbraWidth);
+        dom.mPenumbra.textContent = formatMm(result.penumbraWidth);
+        dom.mEffAngle.textContent = formatMrad(result.effectiveAngularWidthRad);
+        dom.mSourceView.textContent = formatMrad(result.sourceViewRad);
+        dom.mFlux.textContent = result.fluxProxy.toExponential(3) + " mm^2 rad";
+
+        if (!result.warnings.length) {
+          dom.warningsBox.innerHTML = "<span class=\"ok\">Configuration looks near-balanced for geometric acceptance.</span>";
+          return;
+        }
+
+        dom.warningsBox.innerHTML = result.warnings
+          .map((w) => "<div class=\"" + w.level + "\">" + escapeHtml(w.text) + "</div>")
+          .join("");
+      }
+
+      function formatMm(value) {
+        return value.toFixed(2) + " mm";
+      }
+
+      function formatMrad(rad) {
+        return (rad * 1000).toFixed(3) + " mrad";
+      }
+
+      function escapeHtml(text) {
+        return text
+          .replaceAll("&", "&amp;")
+          .replaceAll("<", "&lt;")
+          .replaceAll(">", "&gt;");
+      }
+
+      function drawBeamline(input, result) {
+        const svg = dom.beamSvg;
+        while (svg.firstChild) {
+          svg.removeChild(svg.firstChild);
+        }
+
+        const W = 1120;
+        const H = 470;
+        const top = 40;
+        const bot = H - 36;
+
+        const zMin = result.sourceZ;
+        const zMax = Math.max(input.LSD, input.distances.S5 + 0.2);
+
+        const mapX = (z) => {
+          const t = (z - zMin) / (zMax - zMin);
+          return 75 + t * (W - 150);
+        };
+
+        const yMid = H / 2;
+        const maxHalf = Math.max(
+          input.sourceHeight / 2,
+          input.sampleHeight / 2,
+          input.slitHeights.S1 / 2,
+          input.slitHeights.S2 / 2,
+          input.slitHeights.S3 / 2,
+          input.slitHeights.S4 / 2,
+          input.slitHeights.S5 / 2,
+          Math.abs(result.detectorEnvelope.min),
+          Math.abs(result.detectorEnvelope.max)
+        );
+
+        const mapY = (xMm) => {
+          const scale = (H * 0.34) / Math.max(1, maxHalf * 1.16);
+          return yMid - xMm * scale;
+        };
+
+        svg.appendChild(line(mapX(zMin), yMid, mapX(zMax), yMid, "#7c869a", 1.5, "4 5"));
+
+        const components = [
+          { name: "Source", z: result.sourceZ, half: input.sourceHeight / 2, color: "#9f4a24" },
+          { name: "S1", z: -input.distances.S1, half: input.slitHeights.S1 / 2, color: "#0d6a83" },
+          { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2, color: "#0d6a83" },
+          { name: "S3", z: -input.distances.S3, half: input.slitHeights.S3 / 2, color: "#0d6a83" },
+          { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2, color: "#0d6a83" },
+          { name: "Sample", z: 0, half: input.sampleHeight / 2, color: "#7a6d00" },
+          { name: "S5", z: input.distances.S5, half: input.slitHeights.S5 / 2, color: "#0d6a83" },
+          { name: "Det", z: input.LSD, half: Math.max(1, result.penumbraWidth / 2), color: "#43464f", detector: true }
+        ];
+
+        for (const c of components) {
+          const x = mapX(c.z);
+          const y1 = mapY(c.half);
+          const y2 = mapY(-c.half);
+          const sw = c.detector ? 5 : 3;
+          svg.appendChild(line(x, y1, x, y2, c.color, sw));
+          svg.appendChild(text(c.name, x, y2 + 16, "middle", "#293247", 12));
+        }
+
+        const sampleMin = result.sampleEnvelope.min;
+        const sampleMax = result.sampleEnvelope.max;
+        const detMin = result.detectorEnvelope.min;
+        const detMax = result.detectorEnvelope.max;
+
+        const umbraHalf = result.umbraWidth / 2;
+        const penHalf = result.penumbraWidth / 2;
+
+        const xSample = mapX(0);
+        const xDet = mapX(input.LSD);
+
+        const umbraBand = polygon([
+          [xSample, mapY(Math.max(-umbraHalf, sampleMin))],
+          [xSample, mapY(Math.min(umbraHalf, sampleMax))],
+          [xDet, mapY(Math.min(umbraHalf, detMax))],
+          [xDet, mapY(Math.max(-umbraHalf, detMin))]
+        ], "rgba(25, 146, 84, 0.32)", "rgba(25, 146, 84, 0.7)", 1.3);
+
+        const penumbraBand = polygon([
+          [xSample, mapY(sampleMin)],
+          [xSample, mapY(sampleMax)],
+          [xDet, mapY(detMax)],
+          [xDet, mapY(detMin)]
+        ], "rgba(13, 106, 131, 0.13)", "rgba(13, 106, 131, 0.45)", 1.0);
+
+        svg.appendChild(penumbraBand);
+        if (result.umbraWidth > 0.02) {
+          svg.appendChild(umbraBand);
+        }
+
+        drawLimitingRays(svg, input, mapX, mapY, result.sourceZ);
+
+        svg.appendChild(text("Penumbra", xDet - 6, mapY(detMax) - 10, "end", "#0d6a83", 12));
+        if (result.umbraWidth > 0.02) {
+          svg.appendChild(text("Umbra", xDet - 6, mapY(umbraHalf) - 10, "end", "#1b7f3d", 12));
+        }
+
+        drawDistanceLabels(svg, mapX, top, bot, input, result.sourceZ);
+      }
+
+      function drawLimitingRays(svg, input, mapX, mapY, sourceZ) {
+        const rays = [
+          {
+            fromZ: sourceZ,
+            fromX: input.sourceHeight / 2,
+            toZ: input.LSD,
+            toX: input.sampleHeight / 2,
+            color: "rgba(210, 95, 47, 0.8)"
+          },
+          {
+            fromZ: sourceZ,
+            fromX: -input.sourceHeight / 2,
+            toZ: input.LSD,
+            toX: -input.sampleHeight / 2,
+            color: "rgba(210, 95, 47, 0.8)"
+          },
+          {
+            fromZ: -input.distances.S4,
+            fromX: input.slitHeights.S4 / 2,
+            toZ: input.LSD,
+            toX: input.slitHeights.S5 / 2,
+            color: "rgba(13, 106, 131, 0.85)"
+          },
+          {
+            fromZ: -input.distances.S4,
+            fromX: -input.slitHeights.S4 / 2,
+            toZ: input.LSD,
+            toX: -input.slitHeights.S5 / 2,
+            color: "rgba(13, 106, 131, 0.85)"
+          }
+        ];
+
+        for (const r of rays) {
+          svg.appendChild(line(
+            mapX(r.fromZ), mapY(r.fromX),
+            mapX(r.toZ), mapY(r.toX),
+            r.color, 1.6
+          ));
+        }
+      }
+
+      function drawDistanceLabels(svg, mapX, top, bot, input, sourceZ) {
+        const pairs = [
+          { a: sourceZ, b: 0, label: "Lsrc" },
+          { a: -input.distances.S1, b: 0, label: "LS1" },
+          { a: -input.distances.S2, b: 0, label: "LS2" },
+          { a: -input.distances.S3, b: 0, label: "LS3" },
+          { a: -input.distances.S4, b: 0, label: "LS4" },
+          { a: 0, b: input.distances.S5, label: "LS5" },
+          { a: 0, b: input.LSD, label: "LSD" }
+        ];
+
+        for (const p of pairs) {
+          const xa = mapX(p.a);
+          const xb = mapX(p.b);
+          const y = bot - 10;
+          svg.appendChild(line(xa, y, xb, y, "#8a8f9a", 1));
+          svg.appendChild(line(xa, y - 5, xa, y + 5, "#8a8f9a", 1));
+          svg.appendChild(line(xb, y - 5, xb, y + 5, "#8a8f9a", 1));
+          svg.appendChild(text(p.label, (xa + xb) / 2, y - 6, "middle", "#636c7d", 10));
+        }
+
+        svg.appendChild(text("Beam axis", mapX(sourceZ) + 6, top + 8, "start", "#636c7d", 11));
+      }
+
+      function line(x1, y1, x2, y2, stroke, width, dash) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", "line");
+        el.setAttribute("x1", x1.toFixed(2));
+        el.setAttribute("y1", y1.toFixed(2));
+        el.setAttribute("x2", x2.toFixed(2));
+        el.setAttribute("y2", y2.toFixed(2));
+        el.setAttribute("stroke", stroke);
+        el.setAttribute("stroke-width", width);
+        if (dash) {
+          el.setAttribute("stroke-dasharray", dash);
+        }
+        return el;
+      }
+
+      function text(content, x, y, anchor, fill, size) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", "text");
+        el.textContent = content;
+        el.setAttribute("x", x.toFixed(2));
+        el.setAttribute("y", y.toFixed(2));
+        el.setAttribute("text-anchor", anchor || "start");
+        el.setAttribute("fill", fill || "#000");
+        el.setAttribute("font-size", String(size || 12));
+        el.setAttribute("font-family", "IBM Plex Sans, Segoe UI, sans-serif");
+        return el;
+      }
+
+      function polygon(points, fill, stroke, width) {
+        const el = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+        el.setAttribute("points", points.map((p) => p[0].toFixed(2) + "," + p[1].toFixed(2)).join(" "));
+        el.setAttribute("fill", fill);
+        el.setAttribute("stroke", stroke);
+        el.setAttribute("stroke-width", width);
+        return el;
+      }
+
+      function calculateAndRender() {
+        const input = getInputs();
+        const result = calculate(input);
+        setOutputs(result);
+        drawBeamline(input, result);
+      }
+
+      init();
+    })();
+  </script>
+</body>
+</html>

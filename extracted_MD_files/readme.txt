@@ -23,10 +23,7 @@ docs/
   05_umbra_penumbra.md
   06_app_design.md
   07_algorithms.md
-
-  10_tof_resolution.md          
-  11_loq_resolution_model.md   
+         
   12_instrument_larmor.md       
   13_instrument_zoom.md         
-  14_instrument_loq.md 
   15_python_calculation_engine.py         

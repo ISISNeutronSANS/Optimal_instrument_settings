@@ -11,13 +11,14 @@
 
 Consider:
 
-A1 radius = R1  
-A2 radius = R2  
+A1 source aperture radius = R1  
+A2 sample aperture radius = R4  
 Distances:
 
-- L1 (A1 → A2)
-- L2 (A2 → sample)
+- d1s-d4s (A1 → A2)
+- d4s (A2 → sample)
 - LSD (sample → detector)
+- L2=LSD+d4s
 
 ---
 
@@ -25,7 +26,7 @@ Distances:
 
 From simple ray geometry:
 
-R_pen = L2 × (R1 / L1)
+R_pen = L2 × (R1 / d1s)
 
 ---
 
@@ -39,13 +40,13 @@ Penumbra explicitly calculated and tabulated [1](https://stfc365-my.sharepoint.c
 
 ### Full beam radius:
 
-R_total = R2 + R_pen
+R_total = R4 + R_pen
 
 ---
 
 In spreadsheet:
 
-Rpen + R2 → beam radius  
+R_pen + R4 → beam radius  
 2×Rpen → penumbra width [1](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/_layouts/15/Doc.aspx?sourcedoc=%7B1B5BE5B7-2EC7-4BA9-B136-FFD2954E9C50%7D&file=Qranges_distances_TS2_ESS_03feb16_choppers.xls&action=default&mobileredirect=true)
 
 ---
@@ -54,7 +55,7 @@ Rpen + R2 → beam radius
 
 Umbra exists only if:
 
-R2 > R_pen
+R4 > R_pen
 
 ---
 
@@ -68,7 +69,7 @@ Otherwise:
 
 For modern SANS:
 
-- often R_pen > R2
+- often R_pen > R4
 → no umbra
 
 ---
@@ -82,20 +83,10 @@ Penumbra determines:
 
 ---
 
-## Important note
-
-Detector sees:
-
-Q range from:
-
-Rfocus → Rpen
-
----
-
 ## Spreadsheet columns
 
 | Quantity | Meaning |
 |----------|--------|
 | Rpen | penumbra radius |
-| Rpen+R2 | total beam size |
+| Rpen+R4 | total beam size |
 | 2×Rpen | edge spread |

@@ -5,8 +5,8 @@
 From spreadsheet:
 
 - Moderator brightness (PHI)
-- R1, R2 (apertures)
-- L1, L2 (distances)
+- R1, R4 (apertures)
+- L1, L2=LSD+d4s (distances)
 - λ, Δλ
 - ΔRdet
 
@@ -14,7 +14,7 @@ From spreadsheet:
 
 ## Step 2 – Flux
 
-Flux ∝ PHI * R1² * R2² / L1²
+Flux ∝ PHI * R1² * R4² / L1²
 
 ---
 
@@ -26,7 +26,7 @@ Rpen = L2 * (R1 / L1)
 
 ## Step 4 – Beam size
 
-R_total = R2 + Rpen
+R_total = R4 + Rpen
 
 ---
 
@@ -45,7 +45,7 @@ Evaluate at:
 
 σ_Q/Q = sqrt(
   (R1/L1)²
-+ (R2/L2)²
++ (R4/L2)²
 + (ΔRdet/L2)²
 + (Δλ/λ)²
 )
@@ -69,7 +69,7 @@ From spreadsheet:
 
 ## Step 8 – Count rate
 
-count ∝ PHI * R1² * R2² / L1²
+count ∝ PHI * R1² * R4² / L1²
 
 (relative scaling)
 
