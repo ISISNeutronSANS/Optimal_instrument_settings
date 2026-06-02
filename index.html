@@ -290,7 +290,6 @@
         <h3>Openings (mm)</h3>
         <div class="grid">
           <label>Source height <input id="sourceHeight" type="number" min="0.1" max="30" step="0.1" value="20"></label>
-          <label>Sample height <input id="sampleHeight" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S1 opening <input id="S1" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S2 opening <input id="S2" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S3 opening <input id="S3" type="number" min="0.1" step="0.1" value="20"></label>
@@ -301,9 +300,6 @@
       <div class="group">
         <h3>Distances (m)</h3>
         <div class="grid">
-          <label>LS1 (S1 to sample) <input id="LS1" type="number" step="0.01" readonly disabled></label>
-          <label>LS2 (S2 to sample) <input id="LS2" type="number" step="0.01" readonly disabled></label>
-          <label>LS3 (S3 to sample) <input id="LS3" type="number" step="0.01" readonly disabled></label>
           <label>LS4 (S4 to sample) <input id="LS4" type="number" step="0.01" readonly></label>
           <label>LSD (detector after sample) <input id="LSD" type="number" min="0.1" step="0.1" value="4"></label>
         </div>
@@ -390,14 +386,10 @@
         instrument: document.getElementById("instrument"),
         presetSummary: document.getElementById("presetSummary"),
         sourceHeight: document.getElementById("sourceHeight"),
-        sampleHeight: document.getElementById("sampleHeight"),
         S1: document.getElementById("S1"),
         S2: document.getElementById("S2"),
         S3: document.getElementById("S3"),
         S4: document.getElementById("S4"),
-        LS1: document.getElementById("LS1"),
-        LS2: document.getElementById("LS2"),
-        LS3: document.getElementById("LS3"),
         LS4: document.getElementById("LS4"),
         LSD: document.getElementById("LSD"),
         zoomLSDWrap: document.getElementById("zoomLSDWrap"),
@@ -438,9 +430,6 @@
 
       function onInstrumentChanged() {
         const p = presets[dom.instrument.value] || presets.LARMOR;
-        dom.LS1.value = p.LS1.toFixed(2);
-        dom.LS2.value = p.LS2.toFixed(2);
-        dom.LS3.value = p.LS3.toFixed(2);
         dom.LS4.value = p.LS4.toFixed(2);
 
         if (dom.instrument.value === "LARMOR") {
@@ -464,7 +453,6 @@
         const p = presets[instrument];
 
         const sourceHeight = clamp(toPositive(dom.sourceHeight.value, 20), 0.1, 30);
-        const sampleHeight = toPositive(dom.sampleHeight.value, 20);
 
         // Reflect clamped source value in the UI so users can see enforced limits.
         dom.sourceHeight.value = sourceHeight.toFixed(1);
@@ -474,7 +462,6 @@
           sourceToSample: p.sourceToSample,
           LSD: instrument === "ZOOM" ? toPositive(dom.zoomLSDPreset.value, p.LSD) : p.LSD,
           sourceHeight,
-          sampleHeight,
           slitHeights: {
             S1: toPositive(dom.S1.value, 20),
             S2: toPositive(dom.S2.value, 20),
@@ -504,17 +491,13 @@
         return Math.min(max, Math.max(min, value));
       }
 
-      function buildApertures(input, includeSample) {
+      function buildApertures(input) {
         const items = [
           { name: "S1", z: -input.distances.S1, half: input.slitHeights.S1 / 2 },
           { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2 },
           { name: "S3", z: -input.distances.S3, half: input.slitHeights.S3 / 2 },
           { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2 }
         ];
-
-        if (includeSample) {
-          items.push({ name: "Sample", z: 0, half: input.sampleHeight / 2 });
-        }
 
         return items;
       }
@@ -596,24 +579,24 @@
         const sourceHalf = input.sourceHeight / 2;
         const sourceZ = -input.sourceToSample;
 
-        const upstreamOnly = buildApertures(input, false);
-        const throughDetector = buildApertures(input, true);
+        const apertures = buildApertures(input);
 
-        const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, upstreamOnly, 121);
-        const detectorIntervals = sweepIntervals(sourceHalf, sourceZ, input.LSD, throughDetector, 151);
+        const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, apertures, 121);
+        const detectorIntervals = sweepIntervals(sourceHalf, sourceZ, input.LSD, apertures, 151);
 
         const footprintWidth = unionWidth(sampleIntervals);
+        const sampleHeightComputed = footprintWidth;
         const penumbraWidth = unionWidth(detectorIntervals);
         const umbraWidth = intersectionWidth(detectorIntervals);
 
         const effectiveAngularWidthRad = (penumbraWidth / 1000) / input.LSD;
 
         const sourceViewCandidates = [
-          sourceHalf / input.sourceToSample,
-          (input.slitHeights.S1 / 2) / input.distances.S1,
-          (input.slitHeights.S2 / 2) / input.distances.S2,
-          (input.slitHeights.S3 / 2) / input.distances.S3,
-          (input.slitHeights.S4 / 2) / input.distances.S4
+          sourceHalf / (input.sourceToSample + input.LSD),
+          (input.slitHeights.S1 / 2) / (input.distances.S1 + input.LSD),
+          (input.slitHeights.S2 / 2) / (input.distances.S2 + input.LSD),
+          (input.slitHeights.S3 / 2) / (input.distances.S3 + input.LSD),
+          (input.slitHeights.S4 / 2) / (input.distances.S4 + input.LSD)
         ];
         const sourceViewRad = Math.min(...sourceViewCandidates);
 
@@ -623,6 +606,7 @@
 
         return {
           footprintWidth,
+          sampleHeightComputed,
           umbraWidth,
           penumbraWidth,
           effectiveAngularWidthRad,
@@ -643,6 +627,21 @@
 
         const names = ["Source", "S1", "S2", "S3", "S4"];
         const vals = sourceViewCandidates;
+        const slitDistance = {
+          S1: input.distances.S1,
+          S2: input.distances.S2,
+          S3: input.distances.S3,
+          S4: input.distances.S4
+        };
+
+        function optimalOpeningText(slitName, targetViewRad) {
+          const d = slitDistance[slitName];
+          if (!d) {
+            return null;
+          }
+          const openingMm = 2 * targetViewRad * d;
+          return "Optimal " + slitName + " opening for balanced illumination: " + openingMm.toFixed(2) + " mm.";
+        }
 
         for (let i = 0; i < vals.length - 1; i += 1) {
           const upstream = vals[i];
@@ -650,17 +649,19 @@
 
           if (upstream < downstream / eps) {
             if (names[i] !== "Source") {
-              warnings.push({ level: "bad", text: "Instrument is overcollimated at slit " + names[i] + "." });
+              const txt = optimalOpeningText(names[i], downstream);
+              if (txt) {
+                warnings.push({ level: "warn", text: txt });
+              }
             }
           }
 
           if (downstream > upstream * eps) {
-            warnings.push({ level: "warn", text: "Instrument is undercollimated at slit " + names[i + 1] + "." });
+            const txt = optimalOpeningText(names[i + 1], upstream);
+            if (txt) {
+              warnings.push({ level: "warn", text: txt });
+            }
           }
-        }
-
-        if (input.sampleHeight < Math.min(input.slitHeights.S3, input.slitHeights.S4) * 0.7) {
-          warnings.push({ level: "warn", text: "Sample aperture is restrictive relative to upstream slits." });
         }
 
         return uniqueWarnings(warnings);
@@ -733,7 +734,7 @@
         const yMid = H / 2;
         const maxHalf = Math.max(
           input.sourceHeight / 2,
-          input.sampleHeight / 2,
+          result.sampleHeightComputed / 2,
           input.slitHeights.S1 / 2,
           input.slitHeights.S2 / 2,
           input.slitHeights.S3 / 2,
@@ -755,7 +756,7 @@
           { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2, color: "#0d6a83" },
           { name: "S3", z: -input.distances.S3, half: input.slitHeights.S3 / 2, color: "#0d6a83" },
           { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2, color: "#0d6a83" },
-          { name: "Sample", z: 0, half: input.sampleHeight / 2, color: "#7a6d00" },
+          { name: "Sample", z: 0, half: result.sampleHeightComputed / 2, color: "#7a6d00" },
           { name: "Det", z: input.LSD, half: Math.max(1, result.penumbraWidth / 2), color: "#43464f", detector: true }
         ];
 
@@ -798,7 +799,7 @@
           svg.appendChild(umbraBand);
         }
 
-        drawLimitingRays(svg, input, mapX, mapY, result.sourceZ);
+        drawLimitingRays(svg, input, result, mapX, mapY, result.sourceZ);
 
         svg.appendChild(text("Penumbra", xDet - 6, mapY(detMax) - 10, "end", "#0d6a83", 12));
         if (result.umbraWidth > 0.02) {
@@ -808,34 +809,48 @@
         drawDistanceLabels(svg, mapX, top, bot, input, result.sourceZ);
       }
 
-      function drawLimitingRays(svg, input, mapX, mapY, sourceZ) {
+      function drawLimitingRays(svg, input, result, mapX, mapY, sourceZ) {
+        const zS4 = -input.distances.S4;
+
+        function detXThroughS4Edge(sourceEdgeX, s4EdgeX) {
+          const dz = zS4 - sourceZ;
+          if (Math.abs(dz) < 1e-12) {
+            return s4EdgeX;
+          }
+          const slope = (s4EdgeX - sourceEdgeX) / dz;
+          return sourceEdgeX + slope * (input.LSD - sourceZ);
+        }
+
+        const topDetX = detXThroughS4Edge(input.sourceHeight / 2, input.slitHeights.S4 / 2);
+        const bottomDetX = detXThroughS4Edge(-input.sourceHeight / 2, -input.slitHeights.S4 / 2);
+
         const rays = [
           {
             fromZ: sourceZ,
             fromX: input.sourceHeight / 2,
             toZ: input.LSD,
-            toX: input.sampleHeight / 2,
+            toX: topDetX,
             color: "rgba(210, 95, 47, 0.8)"
           },
           {
             fromZ: sourceZ,
             fromX: -input.sourceHeight / 2,
             toZ: input.LSD,
-            toX: -input.sampleHeight / 2,
+            toX: bottomDetX,
             color: "rgba(210, 95, 47, 0.8)"
           },
           {
-            fromZ: -input.distances.S4,
+            fromZ: zS4,
             fromX: input.slitHeights.S4 / 2,
             toZ: input.LSD,
-            toX: input.sampleHeight / 2,
+            toX: result.sampleHeightComputed / 2,
             color: "rgba(13, 106, 131, 0.85)"
           },
           {
-            fromZ: -input.distances.S4,
+            fromZ: zS4,
             fromX: -input.slitHeights.S4 / 2,
             toZ: input.LSD,
-            toX: -input.sampleHeight / 2,
+            toX: -result.sampleHeightComputed / 2,
             color: "rgba(13, 106, 131, 0.85)"
           }
         ];
