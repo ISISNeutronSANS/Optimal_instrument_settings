@@ -295,6 +295,7 @@
           <label>S3 opening <input id="S3" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S4 opening <input id="S4" type="number" min="0.1" step="0.1" value="20"></label>
         </div>
+        <div class="muted">Guide assumption: setting S1/S2/S3/S4 to the same opening as the source height means the guide continues and the effective acting source is moved to the matching slit closest to the sample.</div>
       </div>
 
       <div class="group">
@@ -491,7 +492,106 @@
         return Math.min(max, Math.max(min, value));
       }
 
-      function buildApertures(input) {
+      function nearlyEqual(a, b, eps) {
+        return Math.abs(a - b) <= (eps || 1e-9);
+      }
+
+      function determineEffectiveSource(input) {
+        const orderedSlits = ["S1", "S2", "S3", "S4"];
+        const sourceHeight = input.sourceHeight;
+
+        let effectiveName = "Source";
+        let effectiveZ = -input.sourceToSample;
+
+        for (const name of orderedSlits) {
+          if (nearlyEqual(input.slitHeights[name], sourceHeight)) {
+            effectiveName = name;
+            effectiveZ = -input.distances[name];
+          } else {
+            break;
+          }
+        }
+
+        return {
+          name: effectiveName,
+          z: effectiveZ,
+          height: sourceHeight
+        };
+      }
+
+      function analyzeSlitAcceptances(input) {
+        const names = ["S1", "S2", "S3", "S4"];
+        const byName = {};
+        const positiveAcceptances = [];
+        const effectiveSource = determineEffectiveSource(input);
+
+        for (const name of names) {
+          const slitHeight = input.slitHeights[name];
+          const slitZ = -input.distances[name];
+          const sourceToSlit = slitZ - effectiveSource.z;
+          const denom = slitHeight - effectiveSource.height;
+
+          if (sourceToSlit <= 0) {
+            byName[name] = {
+              name,
+              sourceToSlit,
+              x: Infinity,
+              acceptance: -Infinity,
+              inactive: true,
+              inactiveReason: "upstream-or-effective-source"
+            };
+            continue;
+          }
+
+          let x = Infinity;
+          if (Math.abs(denom) > 1e-12) {
+            x = effectiveSource.height * sourceToSlit / denom;
+          }
+
+          let acceptance = Infinity;
+          if (Number.isFinite(x) && Math.abs(x) > 1e-12) {
+            acceptance = slitHeight / x;
+          } else if (Math.abs(denom) <= 1e-12) {
+            acceptance = 0;
+          }
+
+          // Requested behavior: slits larger than source are treated as no-effect.
+          if (slitHeight > effectiveSource.height) {
+            acceptance = -Math.abs(acceptance);
+          }
+
+          const inactive = acceptance < 0;
+          const inactiveReason = inactive ? "oversized-slit" : null;
+
+          byName[name] = {
+            name,
+            sourceToSlit,
+            x,
+            acceptance,
+            inactive,
+            inactiveReason
+          };
+
+          if (!inactive && Number.isFinite(acceptance)) {
+            positiveAcceptances.push({ name, value: acceptance });
+          }
+        }
+
+        const limiting = positiveAcceptances.length
+          ? positiveAcceptances.reduce((best, cur) => (cur.value < best.value ? cur : best))
+          : null;
+
+        return {
+          effectiveSource,
+          byName,
+          activeNames: names.filter((name) => !byName[name].inactive),
+          positiveAcceptances,
+          limitingName: limiting ? limiting.name : null,
+          limitingValue: limiting ? limiting.value : null
+        };
+      }
+
+      function buildApertures(input, slitModel) {
         const items = [
           { name: "S1", z: -input.distances.S1, half: input.slitHeights.S1 / 2 },
           { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2 },
@@ -499,7 +599,7 @@
           { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2 }
         ];
 
-        return items;
+        return items.filter((ap) => !slitModel.byName[ap.name].inactive);
       }
 
       function intervalAtZFromSourcePoint(sourceX, sourceZ, targetZ, apertures) {
@@ -576,10 +676,11 @@
       }
 
       function calculate(input) {
-        const sourceHalf = input.sourceHeight / 2;
-        const sourceZ = -input.sourceToSample;
+        const slitModel = analyzeSlitAcceptances(input);
+        const sourceHalf = slitModel.effectiveSource.height / 2;
+        const sourceZ = slitModel.effectiveSource.z;
 
-        const apertures = buildApertures(input);
+        const apertures = buildApertures(input, slitModel);
 
         const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, apertures, 121);
         const detectorIntervals = sweepIntervals(sourceHalf, sourceZ, input.LSD, apertures, 151);
@@ -591,18 +692,24 @@
 
         const effectiveAngularWidthRad = (penumbraWidth / 1000) / input.LSD;
 
-        const sourceViewCandidates = [
-          sourceHalf / (input.sourceToSample + input.LSD),
-          (input.slitHeights.S1 / 2) / (input.distances.S1 + input.LSD),
-          (input.slitHeights.S2 / 2) / (input.distances.S2 + input.LSD),
-          (input.slitHeights.S3 / 2) / (input.distances.S3 + input.LSD),
-          (input.slitHeights.S4 / 2) / (input.distances.S4 + input.LSD)
+        const effectiveSourceToSample = Math.max(1e-9, -sourceZ);
+        const sourceBaselineViewRad = slitModel.effectiveSource.height / effectiveSourceToSample;
+        const sourceViewCandidates = slitModel.positiveAcceptances.map((v) => v.value);
+        const sourceViewRad = sourceViewCandidates.length
+          ? Math.min(...sourceViewCandidates)
+          : sourceBaselineViewRad;
+
+        const warningCandidates = [
+          sourceBaselineViewRad,
+          slitModel.byName.S1.inactive ? sourceBaselineViewRad : slitModel.byName.S1.acceptance,
+          slitModel.byName.S2.inactive ? sourceBaselineViewRad : slitModel.byName.S2.acceptance,
+          slitModel.byName.S3.inactive ? sourceBaselineViewRad : slitModel.byName.S3.acceptance,
+          slitModel.byName.S4.inactive ? sourceBaselineViewRad : slitModel.byName.S4.acceptance
         ];
-        const sourceViewRad = Math.min(...sourceViewCandidates);
 
         const fluxProxy = footprintWidth * sourceViewRad * input.sourceHeight;
 
-        const warnings = detectCollimationWarnings(input, sourceViewCandidates);
+        const warnings = detectCollimationWarnings(input, warningCandidates);
 
         return {
           footprintWidth,
@@ -614,6 +721,7 @@
           fluxProxy,
           warnings,
           sourceZ,
+          slitModel,
           sampleIntervals,
           detectorIntervals,
           sampleEnvelope: beamEnvelope(sampleIntervals),
@@ -765,7 +873,11 @@
           const y1 = mapY(c.half);
           const y2 = mapY(-c.half);
           const sw = c.detector ? 5 : 3;
-          svg.appendChild(line(x, y1, x, y2, c.color, sw));
+          const isIgnoredSlit = c.name.startsWith("S")
+            && result.slitModel.byName[c.name]
+            && result.slitModel.byName[c.name].inactiveReason === "oversized-slit";
+          const dash = isIgnoredSlit ? "5 4" : null;
+          svg.appendChild(line(x, y1, x, y2, c.color, sw, dash));
           svg.appendChild(text(c.name, x, y2 + 16, "middle", "#293247", 12));
         }
 
@@ -810,19 +922,26 @@
       }
 
       function drawLimitingRays(svg, input, result, mapX, mapY, sourceZ) {
-        const zS4 = -input.distances.S4;
+        const limitingSlit = result.slitModel.limitingName;
 
-        function detXThroughS4Edge(sourceEdgeX, s4EdgeX) {
-          const dz = zS4 - sourceZ;
+        if (!limitingSlit) {
+          return;
+        }
+
+        const slitZ = -input.distances[limitingSlit];
+        const slitHalf = input.slitHeights[limitingSlit] / 2;
+
+        function detXThroughSlitEdge(sourceEdgeX, slitEdgeX) {
+          const dz = slitZ - sourceZ;
           if (Math.abs(dz) < 1e-12) {
-            return s4EdgeX;
+            return slitEdgeX;
           }
-          const slope = (s4EdgeX - sourceEdgeX) / dz;
+          const slope = (slitEdgeX - sourceEdgeX) / dz;
           return sourceEdgeX + slope * (input.LSD - sourceZ);
         }
 
-        const topDetX = detXThroughS4Edge(input.sourceHeight / 2, input.slitHeights.S4 / 2);
-        const bottomDetX = detXThroughS4Edge(-input.sourceHeight / 2, -input.slitHeights.S4 / 2);
+        const topDetX = detXThroughSlitEdge(input.sourceHeight / 2, slitHalf);
+        const bottomDetX = detXThroughSlitEdge(-input.sourceHeight / 2, -slitHalf);
 
         const rays = [
           {
@@ -840,15 +959,15 @@
             color: "rgba(210, 95, 47, 0.8)"
           },
           {
-            fromZ: zS4,
-            fromX: input.slitHeights.S4 / 2,
+            fromZ: slitZ,
+            fromX: slitHalf,
             toZ: input.LSD,
             toX: result.sampleHeightComputed / 2,
             color: "rgba(13, 106, 131, 0.85)"
           },
           {
-            fromZ: zS4,
-            fromX: -input.slitHeights.S4 / 2,
+            fromZ: slitZ,
+            fromX: -slitHalf,
             toZ: input.LSD,
             toX: -result.sampleHeightComputed / 2,
             color: "rgba(13, 106, 131, 0.85)"
