@@ -1,7 +1,7 @@
 # SANS Instrument Slit Optimisation – Overview
 
-This project aims to build a reflectometry-style optimisation tool (similar to
-https://refcalc.appspot.com/slits) for SANS instruments at ISIS (LARMOR, SANS2D, ZOOM).
+This project aims to build a optimisation tool (similar as for reflectometer
+https://refcalc.appspot.com/slits), but for SANS instruments at ISIS (LARMOR, SANS2D, ZOOM).
 
 ## Goal
 
@@ -11,7 +11,7 @@ Provide real-time optimisation of:
 - beam divergence
 - flux
 - Q-resolution
-- beam footprint (umbra and penumbra)
+- beam footprint on detector and sample (umbra and penumbra)
 
 ## Core Concept
 

@@ -30,7 +30,7 @@ Located at:
 Does not exist on Larmor
 ---
 
-### Sample slit (S4)
+### Sample slit (SS)
 
 Located at:
 
@@ -38,17 +38,6 @@ Located at:
 
 ---
 
-### Sample position
-
-≈ 25.3 m from source [1](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/Larmor_with_sample_2m.txt)
-
----
-
-### Sample slit (S5)
-
-Located at:
-
-≈ 0.1 m after sample position
 
 ## Distances (important for app)
 
@@ -56,7 +45,7 @@ d1s ≈ 8.3 m
 
 d2s ≈ 4.9 m
 
-d3s ≈ 0.05 m
+ds ≈ 0.00 m
 
 ---
 
@@ -70,6 +59,5 @@ Distance:
 
 ## Practical consequence
 
-- usually S3 defines divergence
 - upstream slits must avoid clipping
 

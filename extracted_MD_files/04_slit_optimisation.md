@@ -4,9 +4,9 @@
 
 Slits should satisfy:
 
-Sᵢ / dᵢs ≈ constant
+θᵢ = (S1-Sᵢ) /2/ (d1s-dᵢs) ≈ constant
 
-→ defines a **converging or opening cone**
+→ defines a **converging or opening cone** for the slits before the sample
 
 ---
 
