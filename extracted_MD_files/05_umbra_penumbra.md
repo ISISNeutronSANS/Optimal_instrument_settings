@@ -11,18 +11,17 @@
 
 Consider:
 
-A1 source aperture radius = R1  
-A2 sample aperture radius = R4  
+source aperture radius R1 = S1/2 
+sample aperture radius R4 = S4/2 
 Distances:
 
-- d1s-d4s (A1 → A2)
-- d4s (A2 → sample)
+- d1s-d4s (A1 → sample)
 - LSD (sample → detector)
-- L2=LSD+d4s
+- L2=LSD
 
 ---
 
-## Penumbra size
+## Penumbra radius at detector
 
 From simple ray geometry:
 
@@ -38,41 +37,30 @@ Penumbra explicitly calculated and tabulated [1](https://stfc365-my.sharepoint.c
 
 ## Detector footprint
 
-### Full beam radius:
+### Full beam radius at detector:
 
-R_total = R4 + R_pen
-
----
-
-In spreadsheet:
-
-R_pen + R4 → beam radius  
-2×Rpen → penumbra width [1](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/_layouts/15/Doc.aspx?sourcedoc=%7B1B5BE5B7-2EC7-4BA9-B136-FFD2954E9C50%7D&file=Qranges_distances_TS2_ESS_03feb16_choppers.xls&action=default&mobileredirect=true)
+R_total = abs(R4 - L2 * ((R1+R4) / L1))
 
 ---
 
 ## Umbra condition
 
-Umbra exists only if:
+x(z) = S1 - θ_min·z
 
-R4 > R_pen
-
----
-
-Otherwise:
-
-→ fully penumbral beam
+Optimally **x(LSD+d1s)=0** .
 
 ---
 
-## Key result
+## Divergence
 
-For modern SANS:
+The slits sizes of the slits S2, S3 and the sample aperture S4 define effective divergences:
 
-- often R_pen > R4
-→ no umbra
+θᵢ = (S1-Sᵢ) /2/ (d1s-dᵢs)
 
----
+Overall divergence:
+
+θ_min = min_i (θᵢ)
+
 
 ## Interpretation
 

@@ -30,14 +30,14 @@ For pinhole SANS:
 
 ### Using radii (circular apertures)
 
-Φ ∝ B × (π R1²) × (π R4²) / d1s²
+Φ ∝ B × (π S1²) × (π SS²) / d1s²
 
 ---
 
-source (first) aperture: R1
+source (first) aperture: S1
 distance of source aperture to sample: d1s
-aperture closest to sample: R4
-distance of sample aperture to detector: L2= LSD+d4s
+sample aperture: SS
+distance of sample aperture to detector: LSD
 
 
 ---
@@ -52,7 +52,7 @@ distance of sample aperture to detector: L2= LSD+d4s
 
 From spreadsheet:
 
-count rate ∝ B × (R1² R4²) / d1s²
+count rate ∝ B × (S1² SS²) / d1s²
 
 ---
 
@@ -60,9 +60,9 @@ count rate ∝ B × (R1² R4²) / d1s²
 
 | Parameter | Effect |
 |-----------|-------|
-| R1 ↑ | flux ↑ |
-| R2 ↑ | flux ↑ |
-| L1 ↑ | flux ↓ (quadratic) |
+| S1 ↑ | flux ↑ |
+| SS ↑ | flux ↑ |
+| d1s ↑ | flux ↓ (quadratic) |
 
 ---
 
