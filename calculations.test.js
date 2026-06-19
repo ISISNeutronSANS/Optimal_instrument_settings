@@ -16,6 +16,7 @@ const {
   beamEnvelope,
   calculate,
   detectCollimationWarnings,
+  detectGeometryWarnings,
   uniqueWarnings
 } = require("./calculations.js");
 
@@ -197,6 +198,19 @@ describe("Slit Acceptance Analysis", () => {
     expect(result.limitingName).toBe("S2");
     expect(result.byName.S2.acceptance).toBeLessThan(result.byName.S4.acceptance);
   });
+
+  test("allows sample aperture SS to be the limiting divergence", () => {
+    const input = {
+      sourceHeight: 20,
+      sampleAperture: 2,
+      sourceToSample: larmor.sourceToSample,
+      slitHeights: { S1: 20, S2: 12, S3: 4, S4: 2 },
+      distances: { S1: larmor.LS1, S2: larmor.LS2, S3: larmor.LS3, S4: larmor.LS4 }
+    };
+
+    const result = analyzeSlitAcceptances(input);
+    expect(result.limitingName).toBe("SS");
+  });
 });
 
 describe("Interval Functions", () => {
@@ -313,6 +327,42 @@ describe("Warning Detection", () => {
 
     const unique = uniqueWarnings(warnings);
     expect(unique.map((w) => w.text)).toEqual(["First", "Second"]);
+  });
+
+  test("detectGeometryWarnings flags when sample aperture is not limiting", () => {
+    const input = {
+      sourceHeight: 20,
+      sampleAperture: 20,
+      LSD: 4,
+      slitHeights: { S1: 20 },
+      distances: { S1: 8.3, S2: 4.9, S3: 1.6, S4: 0.22 }
+    };
+
+    const warnings = detectGeometryWarnings(input, {
+      sourceViewRad: 0.0002,
+      limitingName: "S2",
+      umbraWidth: 0
+    });
+
+    expect(warnings.some((w) => w.text.includes("theta_min != theta_SS"))).toBe(true);
+  });
+
+  test("detectGeometryWarnings flags detector focus condition", () => {
+    const input = {
+      sourceHeight: 20,
+      sampleAperture: 2,
+      LSD: 4,
+      slitHeights: { S1: 20 },
+      distances: { S1: 8.3, S2: 4.9, S3: 1.6, S4: 0.22 }
+    };
+
+    const warnings = detectGeometryWarnings(input, {
+      sourceViewRad: 0.0001,
+      limitingName: "SS",
+      umbraWidth: 1
+    });
+
+    expect(warnings.some((w) => w.text.includes("x(LSD + d1s) != 0"))).toBe(true);
   });
 });
 

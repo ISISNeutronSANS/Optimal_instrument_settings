@@ -47,11 +47,12 @@ function determineEffectiveSource(input) {
 }
 
 function analyzeSlitAcceptances(input) {
-  const names = ["S2", "S3", "S4"];
+  const names = ["S2", "S3", "S4", "SS"];
   const byName = {};
   const positiveAcceptances = [];
   const effectiveSource = determineEffectiveSource(input);
   const sourceHeight = input.slitHeights.S1;
+  const sampleAperture = toPositive(input.sampleAperture, sourceHeight);
   const sourceHalf = sourceHeight / 2;
   const sourceToSample = input.distances.S1;
 
@@ -66,10 +67,11 @@ function analyzeSlitAcceptances(input) {
   };
 
   for (const name of names) {
-    const slitHeight = input.slitHeights[name];
-    const sourceToSlit = sourceToSample - input.distances[name];
+    const slitHeight = name === "SS" ? sampleAperture : input.slitHeights[name];
+    const dIs = name === "SS" ? 0 : input.distances[name];
+    const sourceToSlit = sourceToSample - dIs;
     const numeratorMm = sourceHalf - slitHeight / 2;
-    const targetHalfAtSample = slitHeight / 2 + (input.distances[name] * numeratorMm) / Math.max(sourceToSlit, 1e-12);
+    const targetHalfAtSample = slitHeight / 2 + (dIs * numeratorMm) / Math.max(sourceToSlit, 1e-12);
 
     if (sourceToSlit <= 0) {
       byName[name] = {
@@ -94,6 +96,7 @@ function analyzeSlitAcceptances(input) {
       divergence,
       acceptance: divergence,
       targetHalfAtSample,
+      slitHeight,
       inactive,
       inactiveReason
     };
@@ -125,7 +128,8 @@ function buildApertures(input, slitModel) {
     { name: "S1", z: -input.distances.S1, half: input.slitHeights.S1 / 2 },
     { name: "S2", z: -input.distances.S2, half: input.slitHeights.S2 / 2 },
     { name: "S3", z: -input.distances.S3, half: input.slitHeights.S3 / 2 },
-    { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2 }
+    { name: "S4", z: -input.distances.S4, half: input.slitHeights.S4 / 2 },
+    { name: "SS", z: 0, half: toPositive(input.sampleAperture, input.slitHeights.S1) / 2 }
   ];
 
   return items.filter((ap) => !slitModel.byName[ap.name].inactive);
@@ -209,14 +213,16 @@ function calculate(input) {
   const sourceHalf = input.slitHeights.S1 / 2;
   const sourceZ = -input.distances.S1;
 
-  const apertures = buildApertures(input, slitModel);
+  const allApertures = buildApertures(input, slitModel);
+  const sampleAperture = toPositive(input.sampleAperture, input.slitHeights.S1);
+  const aperturesForSample = allApertures.filter((ap) => ap.name !== "SS");
 
-  const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, apertures, 121);
+  const sampleIntervals = sweepIntervals(sourceHalf, sourceZ, 0, aperturesForSample, 121);
   const detectorIntervals = sweepIntervals(
     sourceHalf,
     sourceZ,
     input.LSD,
-    apertures,
+    allApertures,
     151
   );
 
@@ -239,11 +245,19 @@ function calculate(input) {
     sourceBaselineViewRad,
     slitModel.byName.S2.inactive ? sourceBaselineViewRad : slitModel.byName.S2.acceptance,
     slitModel.byName.S3.inactive ? sourceBaselineViewRad : slitModel.byName.S3.acceptance,
-    slitModel.byName.S4.inactive ? sourceBaselineViewRad : slitModel.byName.S4.acceptance
+    slitModel.byName.S4.inactive ? sourceBaselineViewRad : slitModel.byName.S4.acceptance,
+    slitModel.byName.SS.inactive ? sourceBaselineViewRad : slitModel.byName.SS.acceptance
   ];
 
   const fluxProxy = footprintWidth * sourceViewRad * input.sourceHeight;
-  const warnings = detectCollimationWarnings(input, warningCandidates);
+  const warnings = detectCollimationWarnings(input, warningCandidates).concat(
+    detectGeometryWarnings(input, {
+      sourceViewRad,
+      limitingName: slitModel.limitingName,
+      umbraWidth,
+      sampleAperture
+    })
+  );
 
   return {
     footprintWidth,
@@ -267,13 +281,14 @@ function detectCollimationWarnings(input, sourceViewCandidates) {
   const eps = 1.02;
   const warnings = [];
 
-  const names = ["Source", "S1", "S2", "S3", "S4"];
+  const names = ["Source", "S1", "S2", "S3", "S4", "SS"];
   const vals = sourceViewCandidates;
   const slitDistance = {
     S1: input.distances.S1,
     S2: input.distances.S2,
     S3: input.distances.S3,
-    S4: input.distances.S4
+    S4: input.distances.S4,
+    SS: 0
   };
 
   function optimalOpeningText(slitName, targetViewRad) {
@@ -315,6 +330,29 @@ function detectCollimationWarnings(input, sourceViewCandidates) {
   return uniqueWarnings(warnings);
 }
 
+function detectGeometryWarnings(input, details) {
+  const warnings = [];
+  const umbraTolMm = 0.1;
+
+  if (details.limitingName !== "SS") {
+    warnings.push({
+      level: "warn",
+      text: "Sample aperture SS is not the limiting angular constraint (theta_min != theta_SS)."
+    });
+  }
+
+  const zD = input.LSD + input.distances.S1;
+  const focusX = input.slitHeights.S1 / 2 - details.sourceViewRad * zD * 1000;
+  if (Math.abs(focusX) > umbraTolMm || details.umbraWidth > umbraTolMm) {
+    warnings.push({
+      level: "warn",
+      text: "Detector focus condition violated: x(LSD + d1s) != 0 (umbra at detector should be near 0 mm)."
+    });
+  }
+
+  return uniqueWarnings(warnings);
+}
+
 function uniqueWarnings(items) {
   const seen = new Set();
   const out = [];
@@ -344,6 +382,7 @@ if (typeof module !== "undefined" && module.exports) {
     beamEnvelope,
     calculate,
     detectCollimationWarnings,
+    detectGeometryWarnings,
     uniqueWarnings
   };
 }
