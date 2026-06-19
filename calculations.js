@@ -39,78 +39,67 @@ function nearlyEqual(a, b, eps = 1e-9) {
 }
 
 function determineEffectiveSource(input) {
-  const orderedSlits = ["S1", "S2", "S3", "S4"];
-  const sourceHeight = input.sourceHeight;
-
-  let effectiveName = "Source";
-  let effectiveZ = -input.sourceToSample;
-
-  for (const name of orderedSlits) {
-    if (nearlyEqual(input.slitHeights[name], sourceHeight)) {
-      effectiveName = name;
-      effectiveZ = -input.distances[name];
-    } else {
-      break;
-    }
-  }
-
   return {
-    name: effectiveName,
-    z: effectiveZ,
-    height: sourceHeight
+    name: "S1",
+    z: -input.distances.S1,
+    height: input.slitHeights.S1
   };
 }
 
 function analyzeSlitAcceptances(input) {
-  const names = ["S1", "S2", "S3", "S4"];
+  const names = ["S2", "S3", "S4"];
   const byName = {};
   const positiveAcceptances = [];
   const effectiveSource = determineEffectiveSource(input);
+  const sourceHeight = input.slitHeights.S1;
+  const sourceHalf = sourceHeight / 2;
+  const sourceToSample = input.distances.S1;
+
+  byName.S1 = {
+    name: "S1",
+    sourceToSlit: 0,
+    divergence: 0,
+    acceptance: Infinity,
+    targetHalfAtSample: sourceHalf,
+    inactive: false,
+    inactiveReason: null
+  };
 
   for (const name of names) {
     const slitHeight = input.slitHeights[name];
-    const slitZ = -input.distances[name];
-    const sourceToSlit = slitZ - effectiveSource.z;
-    const denom = effectiveSource.height - slitHeight;
+    const sourceToSlit = sourceToSample - input.distances[name];
+    const numeratorMm = sourceHalf - slitHeight / 2;
+    const targetHalfAtSample = slitHeight / 2 + (input.distances[name] * numeratorMm) / Math.max(sourceToSlit, 1e-12);
 
     if (sourceToSlit <= 0) {
       byName[name] = {
         name,
         sourceToSlit,
-        x: Infinity,
-        acceptance: -Infinity,
+        divergence: Infinity,
+        acceptance: Infinity,
+        targetHalfAtSample: Infinity,
         inactive: true,
-        inactiveReason: "upstream-or-effective-source"
+        inactiveReason: "upstream-or-reference-slit"
       };
       continue;
     }
 
-    let x = Infinity;
-    if (Math.abs(denom) > 1e-12) {
-      x = (effectiveSource.height * sourceToSlit) / denom;
-    }
-
-    let acceptance = Infinity;
-    if (Number.isFinite(x) && Math.abs(x) > 1e-12) {
-      acceptance = (effectiveSource.height / x) / 1000;
-    } else if (Math.abs(denom) <= 1e-12) {
-      acceptance = 3.14 / 2;
-    }
-
-    const inactive = acceptance < 0;
-    const inactiveReason = inactive ? "oversized-slit" : null;
+    const divergence = numeratorMm <= 0 ? Infinity : (numeratorMm / 1000) / sourceToSlit;
+    const inactive = !Number.isFinite(divergence) || divergence <= 0;
+    const inactiveReason = inactive ? "non-restrictive-slit" : null;
 
     byName[name] = {
       name,
       sourceToSlit,
-      x,
-      acceptance,
+      divergence,
+      acceptance: divergence,
+      targetHalfAtSample,
       inactive,
       inactiveReason
     };
 
-    if (!inactive && Number.isFinite(acceptance)) {
-      positiveAcceptances.push({ name, value: acceptance });
+    if (!inactive && Number.isFinite(divergence)) {
+      positiveAcceptances.push({ name, value: divergence });
     }
   }
 
@@ -124,7 +113,7 @@ function analyzeSlitAcceptances(input) {
   return {
     effectiveSource,
     byName,
-    activeNames: names.filter((name) => !byName[name].inactive),
+    activeNames: ["S1"].concat(names.filter((name) => !byName[name].inactive)),
     positiveAcceptances,
     limitingName: limiting ? limiting.name : null,
     limitingValue: limiting ? limiting.value : null
@@ -217,8 +206,8 @@ function beamEnvelope(intervals) {
 
 function calculate(input) {
   const slitModel = analyzeSlitAcceptances(input);
-  const sourceHalf = slitModel.effectiveSource.height / 2;
-  const sourceZ = slitModel.effectiveSource.z;
+  const sourceHalf = input.slitHeights.S1 / 2;
+  const sourceZ = -input.distances.S1;
 
   const apertures = buildApertures(input, slitModel);
 
@@ -238,16 +227,23 @@ function calculate(input) {
 
   const effectiveAngularWidthRad = (penumbraWidth / 1000) / input.LSD;
 
-  const effectiveSourceToSample = Math.max(1e-9, -sourceZ);
-  const sourceBaselineViewRad =
-    (slitModel.effectiveSource.height / 1000) / effectiveSourceToSample;
+  const sourceBaselineViewRad = (sourceHalf / 1000) / Math.max(1e-9, input.distances.S1);
   const sourceViewCandidates = slitModel.positiveAcceptances.map((v) => v.value);
   const sourceViewRad =
     sourceViewCandidates.length
       ? Math.min(...sourceViewCandidates)
       : sourceBaselineViewRad;
 
+  const warningCandidates = [
+    sourceBaselineViewRad,
+    sourceBaselineViewRad,
+    slitModel.byName.S2.inactive ? sourceBaselineViewRad : slitModel.byName.S2.acceptance,
+    slitModel.byName.S3.inactive ? sourceBaselineViewRad : slitModel.byName.S3.acceptance,
+    slitModel.byName.S4.inactive ? sourceBaselineViewRad : slitModel.byName.S4.acceptance
+  ];
+
   const fluxProxy = footprintWidth * sourceViewRad * input.sourceHeight;
+  const warnings = detectCollimationWarnings(input, warningCandidates);
 
   return {
     footprintWidth,
@@ -257,6 +253,7 @@ function calculate(input) {
     effectiveAngularWidthRad,
     sourceViewRad,
     fluxProxy,
+    warnings,
     sourceZ,
     slitModel,
     sampleIntervals,

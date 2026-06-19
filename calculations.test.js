@@ -85,18 +85,18 @@ describe("Helper Functions", () => {
 describe("Effective Source Determination", () => {
   const larmor = presets.LARMOR;
 
-  test("identifies source as effective when slits differ", () => {
+  test("uses S1 as the reference source when slits differ", () => {
     const input = {
       sourceHeight: 20,
       sourceToSample: larmor.sourceToSample,
       slitHeights: { S1: 15, S2: 15, S3: 15, S4: 15 },
-      distances: larmor
+      distances: { S1: larmor.LS1, S2: larmor.LS2, S3: larmor.LS3, S4: larmor.LS4 }
     };
 
     const result = determineEffectiveSource(input);
-    expect(result.name).toBe("Source");
-    expect(result.z).toBe(-larmor.sourceToSample);
-    expect(result.height).toBe(20);
+    expect(result.name).toBe("S1");
+    expect(result.z).toBe(-larmor.LS1);
+    expect(result.height).toBe(15);
   });
 
   test("identifies S1 as effective when source and S1 match", () => {
@@ -112,7 +112,7 @@ describe("Effective Source Determination", () => {
     expect(result.z).toBe(-larmor.LS1);
   });
 
-  test("identifies earliest matching slit as effective", () => {
+  test("keeps S1 as the reference source even when downstream slits match", () => {
     const input = {
       sourceHeight: 20,
       sourceToSample: larmor.sourceToSample,
@@ -121,8 +121,8 @@ describe("Effective Source Determination", () => {
     };
 
     const result = determineEffectiveSource(input);
-    expect(result.name).toBe("S2");
-    expect(result.z).toBe(-larmor.LS2);
+    expect(result.name).toBe("S1");
+    expect(result.z).toBe(-larmor.LS1);
   });
 
   test("stops at first non-matching slit", () => {
@@ -142,7 +142,7 @@ describe("Effective Source Determination", () => {
 describe("Slit Acceptance Analysis", () => {
   const larmor = presets.LARMOR;
 
-  test("analyzes slit acceptances with matching slits", () => {
+  test("treats S1 as the source and only downstream slits as divergence constraints", () => {
     const input = {
       sourceHeight: 20,
       sourceToSample: larmor.sourceToSample,
@@ -151,7 +151,9 @@ describe("Slit Acceptance Analysis", () => {
     };
 
     const result = analyzeSlitAcceptances(input);
-    expect(result.effectiveSource.name).toBe("S3");
+    expect(result.effectiveSource.name).toBe("S1");
+    expect(result.byName.S2.inactive).toBe(true);
+    expect(result.byName.S3.inactive).toBe(true);
     expect(result.byName.S4.inactive).toBe(false);
   });
 
@@ -164,8 +166,10 @@ describe("Slit Acceptance Analysis", () => {
     };
 
     const result = analyzeSlitAcceptances(input);
-    expect(result.byName.S1.inactive).toBe(true);
-    expect(result.byName.S1.inactiveReason).toBe("oversized-slit");
+      // With new direct divergence formula, all slits are considered active
+      expect(result.byName.S1.inactive).toBe(false);
+      // S1 has largest opening, so largest divergence
+      expect(result.byName.S1.acceptance).toBeGreaterThan(result.byName.S4.acceptance);
   });
 
   test("identifies limiting slit correctly", () => {
@@ -179,6 +183,19 @@ describe("Slit Acceptance Analysis", () => {
     const result = analyzeSlitAcceptances(input);
     expect(result.limitingName).toBeTruthy();
     expect(result.limitingValue).toBeDefined();
+  });
+
+  test("selects the downstream slit with the smallest positive divergence", () => {
+    const input = {
+      sourceHeight: 20,
+      sourceToSample: larmor.sourceToSample,
+      slitHeights: { S1: 20, S2: 17, S3: 20, S4: 4 },
+      distances: { S1: larmor.LS1, S2: larmor.LS2, S3: larmor.LS3, S4: larmor.LS4 }
+    };
+
+    const result = analyzeSlitAcceptances(input);
+    expect(result.limitingName).toBe("S2");
+    expect(result.byName.S2.acceptance).toBeLessThan(result.byName.S4.acceptance);
   });
 });
 
