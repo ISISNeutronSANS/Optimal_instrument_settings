@@ -289,13 +289,12 @@
       <div class="group">
         <h3>Openings (mm)</h3>
         <div class="grid">
-          <label>Source height <input id="sourceHeight" type="number" min="0.1" max="30" step="0.1" value="20"></label>
-          <label>S1 opening <input id="S1" type="number" min="0.1" step="0.1" value="20"></label>
+          <label>Source height & S1 <input id="sourceHeight" type="number" min="0.1" max="30" step="0.1" value="20"></label>
           <label>S2 opening <input id="S2" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S3 opening <input id="S3" type="number" min="0.1" step="0.1" value="20"></label>
           <label>S4 opening <input id="S4" type="number" min="0.1" step="0.1" value="20"></label>
         </div>
-        <div class="muted">Guide assumption: setting S1/S2/S3/S4 to the same opening as the source height means the guide continues and the effective acting source is moved to the matching slit closest to the sample.</div>
+        <div class="muted">Source height and S1 opening are linked. Setting S2/S3/S4 to the same opening as the source height means the guide continues and the effective acting source is moved to the matching slit closest to the sample.</div>
       </div>
 
       <div class="group">
@@ -387,7 +386,6 @@
         instrument: document.getElementById("instrument"),
         presetSummary: document.getElementById("presetSummary"),
         sourceHeight: document.getElementById("sourceHeight"),
-        S1: document.getElementById("S1"),
         S2: document.getElementById("S2"),
         S3: document.getElementById("S3"),
         S4: document.getElementById("S4"),
@@ -464,7 +462,7 @@
           LSD: instrument === "ZOOM" ? toPositive(dom.zoomLSDPreset.value, p.LSD) : p.LSD,
           sourceHeight,
           slitHeights: {
-            S1: toPositive(dom.S1.value, 20),
+            S1: sourceHeight,
             S2: toPositive(dom.S2.value, 20),
             S3: toPositive(dom.S3.value, 20),
             S4: toPositive(dom.S4.value, 20)
