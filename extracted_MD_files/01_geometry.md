@@ -1,7 +1,7 @@
 # Instrument Geometry
 
 ## Slit layout (SANS)
-Source → S1 → S2 → S3 → S4 →  Sample aperture SS →  Detector
+ S1 → S2 → S3 → S4 →  Sample aperture SS →  Detector
 
 ---
 

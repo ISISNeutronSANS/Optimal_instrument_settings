@@ -29,11 +29,6 @@ sample aperture size: RS=SS/2
 distance of sample aperture to detector: LSD
 ---
 
-From spreadsheet:
-
-radial Q resolution uses Mildner & Carpenter equation [1](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/_layouts/15/Doc.aspx?sourcedoc=%7B1B5BE5B7-2EC7-4BA9-B136-FFD2954E9C50%7D&file=Qranges_distances_TS2_ESS_03feb16_choppers.xls&action=default&mobileredirect=true)
-
----
 
 ## 2. Wavelength resolution
 
@@ -73,33 +68,4 @@ sqrt(
 | Delta Rdet | detector resolution (mm) |
 | sigQ/Q | fractional resolution |
 
----
 
-## Important insight
-
-- low Q → geometry dominates  
-- high Q → wavelength dominates (TOF)
-
----
-
-## Typical usage
-
-Evaluate:
-
-Q at Rfocus  
-Q at Rpen
-
-→ corresponds to:
-
-- best resolution (center)
-- worst resolution (edge)
-
----
-
-## Practical recommendation
-
-Compute:
-
-σQ/Q at multiple radii across detector
-
-(as Mantid does pixel-wise)

@@ -1,7 +1,6 @@
 # SANS Instrument Slit Optimisation – Overview
 
-This project aims to build a optimisation tool (similar as for reflectometer
-https://refcalc.appspot.com/slits), but for SANS instruments at ISIS (LARMOR, SANS2D, ZOOM).
+This project aims to build a slit optimisation tool for a SANS instruments with pinhole camera geometry.
 
 ## Goal
 
@@ -24,13 +23,6 @@ SANS instruments:
 Unlike reflectometry:
 - there is no single scattering angle
 - resolution depends on **beam divergence and wavelength spread**
-
----
-
-## Key References
-
-- Mildner & Carpenter (1984): Geometric resolution and optimisation
-- Seeger (1986): Resolution and phase-space behaviour at pulsed sources
 
 ---
 

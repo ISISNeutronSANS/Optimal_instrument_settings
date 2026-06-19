@@ -29,11 +29,6 @@ R_pen = L2 × (R1 / d1s)
 
 ---
 
-From spreadsheet:
-
-Penumbra explicitly calculated and tabulated [1](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/_layouts/15/Doc.aspx?sourcedoc=%7B1B5BE5B7-2EC7-4BA9-B136-FFD2954E9C50%7D&file=Qranges_distances_TS2_ESS_03feb16_choppers.xls&action=default&mobileredirect=true)
-
----
 
 ## Detector footprint
 
