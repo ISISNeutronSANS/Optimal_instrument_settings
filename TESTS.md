@@ -57,50 +57,12 @@ The test suite includes:
 - Identifies inactive (oversized) slits
 - Finds the limiting slit that constrains the beam
 
-### Interval Functions (6 tests)
-- `unionWidth()` - Width of combined intervals
-- `intersectionWidth()` - Overlap of intervals
-- `beamEnvelope()` - Min/max bounds of beam
-
-### Warning Detection (3 tests)
-- Detects imbalanced slit configurations
-- Deduplicates and preserves warning order
-
 ### Full Calculations (7 tests)
 - LARMOR instrument calculations
 - ZOOM instrument calculations
 - Consistency and repeatability
 - Edge cases and invariants
 - Envelope and umbra/penumbra relationships
-
-### Source Height & S1 Synchronization (1 test)
-- Validates that S1 opening is always synchronized with source height
-
-## Key Test Scenarios
-
-1. **Default Configuration** - Both LARMOR and ZOOM instruments with standard 20mm openings
-2. **Edge Cases** - Minimum source heights (0.1mm), maximum values (30mm)
-3. **Imbalanced Configurations** - Testing warning detection
-4. **Invariants** - Ensuring physical constraints (umbra ≤ penumbra, min ≤ max)
-5. **Repeatability** - Same input always produces identical output
-6. **Synchronization** - Source height always matches S1 opening
-
-## Test Results
-
-Expected output when running `npm test`:
-
-```
-PASS  calculations.test.js
-  Helper Functions
-    toPositive
-      ✓ returns valid positive numbers
-      ✓ returns fallback for invalid values
-      ...
-  ✓ All tests passing
-  
-Test Suites: 1 passed, 1 total
-Tests:       40 passed, 40 total
-```
 
 ## Architecture Notes
 
