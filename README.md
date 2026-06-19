@@ -4,7 +4,7 @@ A lightweight, static SANS slit-settings calculator for straight-through beam ge
 
 ## What it does
 
-The app models a vertical source, three upstream slits, the sample plane and the detector. For the ISIS SANS instruments LARMOR, and ZOOM it provides editable presets.
+The app models a vertical source, of up to four upstream slits, the sample aperture and the detector. For the ISIS SANS instruments LARMOR, and ZOOM it provides editable presets.
 As output the app gives estimates for:
 
 - detector penumbra and umbra
