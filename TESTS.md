@@ -7,58 +7,43 @@ This directory contains comprehensive unit tests for the SANS slit optimizer cal
 ### Files
 
 - **`calculations.js`** - Core calculation logic extracted into a testable module (no DOM dependencies)
-- **`calculations.test.js`** - Jest test suite with 40+ test cases
-- **`package.json`** - npm configuration with Jest test runner
+- **`calculations.test.js`** - test suite with test cases
+- **`package.json`** - configuration with test runner
 - **`index.html`** - Main web application (uses calculations.js)
 
 ## Setup
 
 Install dependencies:
 
-```bash
-npm install
-```
+
 
 ## Running Tests
 
 Run all tests:
 
-```bash
-npm test
-```
 
 Run tests in watch mode (re-run on file changes):
 
-```bash
-npm run test:watch
-```
 
 Run tests with coverage report:
 
-```bash
-npm run test:coverage
-```
 
 ## Test Coverage
 
 The test suite includes:
 
-### Helper Functions (11 tests)
-- `toPositive()` - Validates and coerces positive values
-- `clamp()` - Constrains values to a range
-- `nearlyEqual()` - Floating-point equality with tolerance
+### Helper Functions 
 
-### Effective Source Determination (4 tests)
+### Effective Source Determination 
 - Identifies which component (Source or S1-S4) acts as the effective source
 - Handles matching and non-matching slit configurations
 
-### Slit Acceptance Analysis (3 tests)
-- Analyzes light acceptance at each slit
+### Slit Acceptance Analysis 
+- Analyzes beam acceptance at each slit
 - Identifies inactive (oversized) slits
 - Finds the limiting slit that constrains the beam
 
-### Full Calculations (7 tests)
-- LARMOR instrument calculations
+### Full Calculations
 - ZOOM instrument calculations
 - Consistency and repeatability
 - Edge cases and invariants
@@ -94,7 +79,7 @@ When adding new calculation functions:
 1. Add the function to `calculations.js`
 2. Export it in the module.exports section
 3. Add test cases in `calculations.test.js`
-4. Run `npm test` to verify
+4. Run test to verify
 
 Example:
 
@@ -130,4 +115,3 @@ The test suite aims for >80% code coverage on:
 - Lines
 - Statements
 
-Run `npm run test:coverage` to see detailed coverage report.
