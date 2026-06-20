@@ -11,13 +11,13 @@
 
 Consider:
 
-source aperture radius R1 = S1/2 
-sample aperture radius R4 = S4/2 
+source aperture radius RO = SO/2 
+sample aperture radius RS = SS/2 
 Distances:
 
-- d1s-d4s (A1 → sample)
+- dOs (source → sample)
 - LSD (sample → detector)
-- L2=LSD
+
 
 ---
 
@@ -25,7 +25,7 @@ Distances:
 
 From simple ray geometry:
 
-R_pen = L2 × (R1 / d1s)
+R_pen = LSD × (RO / dOs)
 
 ---
 
@@ -34,23 +34,23 @@ R_pen = L2 × (R1 / d1s)
 
 ### Full beam radius at detector:
 
-R_total = abs(R4 - L2 * ((R1+R4) / L1))
+R_total = abs(RS - LSD * ((RO+RS) / dOs))
 
 ---
 
 ## Umbra condition
 
-x(z) = S1 - θ_min·z
+x(z) = SO - θ_min·z
 
-Optimally **x(LSD+d1s)=0** .
+Optimally **x(LSD+dOs)=0** .
 
 ---
 
 ## Divergence
 
-The slits sizes of the slits S2, S3 and the sample aperture S4 define effective divergences:
+The slits sizes of the slits and the sample aperture define effective divergences:
 
-θᵢ = (S1-Sᵢ) /2/ (d1s-dᵢs)
+θᵢ = (SO-Sᵢ) /2/ (dOs-dᵢs)
 
 Overall divergence:
 
@@ -62,14 +62,4 @@ Overall divergence:
 Penumbra determines:
 
 - angular spread
-- effective resolution variation across detector
-
----
-
-## Spreadsheet columns
-
-| Quantity | Meaning |
-|----------|--------|
-| Rpen | penumbra radius |
-| Rpen+R4 | total beam size |
-| 2×Rpen | edge spread |
+- effective beamsize on detector

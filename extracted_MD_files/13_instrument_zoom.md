@@ -14,11 +14,14 @@ ZOOM is a flexible SANS instrument with:
 
 #### S1
 
-source size used for LSD >6m
+source size used for ZOOM_4m
+
+---
 
 #### S2
 
-source size used for LSD <6m
+-source size used for ZOOM_8m or ZOOM_9.6m
+-S1 is ignored and has no effect for for ZOOM_8m or ZOOM_9.6m setting
 
 distance:
 ~4.2 m from S1 
