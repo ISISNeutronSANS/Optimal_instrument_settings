@@ -9,20 +9,16 @@ Provide real-time optimisation of:
 - slit settings (S1–S4)
 - beam divergence
 - flux
-- Q-resolution
-- beam footprint on detector and sample (umbra and penumbra)
+- beam footprint on detector (umbra and penumbra)
 
 ## Core Concept
 
 SANS instruments:
 
 - use **straight-through beams**
-- measure **angular spread → Q resolution**
+- measure **angular spread**
 - are defined by **collimation geometry**
 
-Unlike reflectometry:
-- there is no single scattering angle
-- resolution depends on **beam divergence and wavelength spread**
 
 ---
 
@@ -32,7 +28,7 @@ Unlike reflectometry:
 |--------|---------------|
 | Divergence | slit geometry |
 | Flux | phase-space acceptance |
-| Resolution | divergence + wavelength spread |
+| Resolution | divergence  |
 | Beam shape | umbra + penumbra |
 
 ---

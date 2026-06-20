@@ -8,11 +8,10 @@
 
 \- PHI (moderator brightness)
 
-\- R1, L1
+\- RO, LO
 
-\- R4, L2=LSD
+\- RS, LSD
 
-\- λ, Δλ
 
 \- ΔRdet
 
@@ -42,34 +41,6 @@
 
 
 
-\### Q-range
-
-
-
-\- Q(Rfocus)
-
-\- Q(Rpen)
-
-
-
-\---
-
-
-
-\### Resolution
-
-
-
-\- σQ/Q (center)
-
-\- σQ/Q (edge)
-
-
-
-\---
-
-
-
 \### Flux
 
 
@@ -80,35 +51,6 @@
 
 \---
 
-
-
-\## Visualisation
-
-
-
-1\. Beam envelope (umbra / penumbra)
-
-2\. Q vs radius
-
-3\. Resolution vs Q
-
-
-
-\---
-
-
-
-\## Advanced tabs
-
-
-
-\- TOF integration
-
-\- instrument presets
-
-
-
-\---
 
 
 
@@ -124,17 +66,5 @@ Display:
 
 \- "Flux penalty"
 
-\- "Resolution penalty"
 
-
-
-\---
-
-
-
-\## Design goal
-
-
-
-Reproduce spreadsheet results interactively
 

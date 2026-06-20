@@ -1,6 +1,13 @@
 # Optimal_instrument_settings
 
-You are tasked to create a lightweight, static SANS slit-settings calculator for straight-through beam geometries.
+You are tasked to create a lightweight, static SANS slit-settings calculator for straight-through beam geometries. 
+Before acting, read and follow:
+
+* `./AGENTS.md`
+'/extracted_MD_files'
+
+Keep the generated content in the working directory and subdirectories.
+You are not allowed to leave the workspace directory and its subfolders.
 
 ## What it does
 
@@ -20,18 +27,16 @@ The files give information on
 - Flux scaling (phase space)
 - Umbra and Penumbra evolution
 - Q-range definition
-- Resolution trade-offs
 - equations you actually need for implementation for the small angle neutron instrument ZOOM
 
 ## Canonical Structure
 
 ```text
-<root>/
-    TESTS.md
+<root>/    
     extracted_MD_files/
+	TESTS.md
     00_overview.md
     01_geometry.md
-    02_resolution.md
     03_flux_and_phase_space.md
     04_slit_optimisation.md
     05_umbra_penumbra.md
@@ -44,7 +49,7 @@ The files give information on
 
 Open `index.html` from this repository in a browser.
 
-The implementation is intentionally self-contained: plain HTML, CSS and JavaScript with no extra build step.
+The implementation is intentionally self-contained: plain HTML, CSS and or JavaScript with no extra build step. A user should be simly open it in a webbrower.
 
 ## Testing it
 
