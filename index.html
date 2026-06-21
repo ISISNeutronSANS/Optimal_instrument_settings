@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>SANS Slit Settings Calculator</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<h1>SANS Beamline Slit Optimisation</h1>
+<div id="calculator-container">
+    
+    <!-- Input Controls -->
+    <section class="input-section">
+        <h2>1. Geometry Inputs</h2>
+        <form id="geometryForm">
+            
+            <fieldset>
+                <legend>Source Parameters</legend>
+                <label for="sourcePosition">Source Position (z):</label>
+                <input type="number" id="sourcePosition" value="0" disabled>
+
+                <label for="sourceSize">Source Slit Size ($SO$):</label>
+                <input type="number" id="sourceSize" data-param="sourceSize" value="10.0" min="0" step="any" required>
+            </fieldset>
+
+            <fieldset>
+                <legend>Slit Parameters (S1-S4)</legend>
+                <!-- Placeholder for 4 Slits -->
+                <div id="slitInputs"></div>
+            </fieldset>
+
+            <fieldset>
+                <legend>Sample & Detector</legend>
+                <label for="sampleSize">Sample Aperture Size ($SS$):</label>
+                <input type="number" id="sampleSize" data-param="sampleSize" value="5.0" min="0" step="any" required>
+
+                <label for="detectorDistance">Detector Distance (LSD) [m]:</label>
+                <input type="number" id="detectorDistance" data-param="detectorDistance" value="8.0" min="1" step="any" required>
+            </fieldset>
+        </form>
+
+        <h2>2. Predefined Presets</h2>
+        <div class="preset-controls">
+             <label for="presetSelect">Load Preset:</label>
+             <select id="presetSelect"></select>
+             <button id="loadPresetButton">Load</button>
+        </div>
+        <button id="resetButton">Reset Parameters</button>
+    </section>
+
+    <!-- Results and Visualization -->
+    <div>
+        <div class="results-panel">
+            <h2>Results & Optimization</h2>
+            
+            <h3>Beam Characteristics</h3>
+            <div class="result-row"><span class="result-label">Umbra Radius:</span> <span id="umbraResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Penumbra Radius:</span> <span id="penumbraResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Total Beam Width:</span> <span id="totalWidthResult" class="result-value">N/A</span></div>
+            <br>
+
+            <h3>Flux & Divergence</h3>
+            <div class="result-row"><span class="result-label">Source View Angle (View):</span> <span id="sourceViewAngleResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Flux Proxy ($\Phi$):</span> <span id="fluxProxyResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Relative Flux:</span> <span id="relativeFluxResult" class="result-value">N/A</span></div>
+
+            <h3>Visualization</h3>
+            <h4>Beam Trajectory Diagram</h4>
+            <svg id="svg-visualization"></svg>
+        </div>
+    </div>
+
+</div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>
