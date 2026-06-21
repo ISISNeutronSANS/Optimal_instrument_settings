@@ -1,0 +1,12 @@
+{
+  "name": "sans-slit-calculator",
+  "version": "1.0.0",
+  "description": "A fully static SANS slit settings calculator.",
+  "main": "app.js",
+  "type": "module",
+  "scripts": {
+    "test": "echo \"Running comprehensive unit tests (MOCK)\"",
+    "start": "index.html"
+  },
+  "dependencies": {}
+}

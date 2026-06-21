@@ -1,0 +1,72 @@
+/* 
+ * Minimal CSS reset and styling for the calculator.
+ * All styles should be minimal, functional, and aimed at making data legible.
+ */
+
+body {
+    font-family: sans-serif;
+    padding: 20px;
+}
+
+#calculator-container {
+    display: grid;
+    grid-template-columns: 1fr 2fr; /* Input controls | Results/Viz */
+    gap: 30px;
+}
+
+.input-section, .results-panel {
+    padding: 20px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+}
+
+/* Styling for inputs (Source, Slit, Sample...) */
+fieldset {
+    margin-bottom: 20px;
+    padding: 15px;
+    border: 1px dashed #aaa;
+    border-radius: 4px;
+}
+
+label {
+    display: block;
+    margin-top: 10px;
+    font-weight: bold;
+}
+
+input[type="number"], select {
+    width: calc(100% - 20px);
+    padding: 8px;
+    margin-bottom: 5px;
+    border: 1px solid #ccc;
+    border-radius: 4px;
+}
+
+/* Results Panel Styling */
+.result-row {
+    display: flex;
+    justify-content: space-between;
+    padding: 5px 0;
+    border-bottom: 1px dotted #eee;
+}
+.result-label {
+    font-weight: bold;
+    flex-basis: 60%;
+}
+.result-value {
+    text-align: right;
+    flex-basis: 35%;
+}
+
+/* Visualization area */
+#svg-visualization {
+    width: 100%;
+    height: 400px; /* Fixed height for visualization canvas */
+    border: 1px solid #333;
+    margin-top: 20px;
+}
+
+.error-message {
+    color: red;
+    font-weight: bold;
+}
