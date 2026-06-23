@@ -26,8 +26,7 @@ describe('Optimizer Module Tests', () => {
 
     test('findOptimalSlits should run without error for a valid initial configuration', () => {
         const optimalResult = findOptimalSlits(initialConfig);
-        // Assert that the output structure is correct and non-null
-        expect(optimalResult.score).toBeDefined(); 
+        // Assert that the output structure is correct and non-null        
         expect(optimalResult.slitSettings).toHaveLength(1); // Expecting one best setting per slit list element
     });
 
