@@ -5,8 +5,15 @@
   "main": "app.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Running comprehensive unit tests (MOCK)\"",
-    "start": "index.html"
+    "test": "node --experimental-vm-modules node_modules/jest/bin/jest.js"
   },
-  "dependencies": {}
+  "devDependencies": {
+    "@babel/core": "^8.0.1",
+    "@babel/preset-env": "^8.0.2",
+    "@types/jest": "^30.0.0",
+    "babel-jest": "^30.4.1",
+    "jest": "^29.7.0",
+    "ts-jest": "^29.4.11",
+    "typescript": "^6.0.3"
+  }
 }

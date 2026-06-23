@@ -47,10 +47,10 @@ export const ZOOM_PRESETS = {
  */
 export function loadPreset(name) {
     if (ZOOM_PRESETS[name]) {
-        console.log(\`Loaded preset: \${name}\`);
+        console.log(`Loaded preset: ${name}`);
         return ZOOM_PRESETS[name];
     } else {
-        console.error(\`Unknown preset name: \${name}\`);
+        console.error(`Unknown preset name: ${name}`);
         return null;
     }
 }

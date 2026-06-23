@@ -15,9 +15,9 @@ describe('Flux Module Tests', () => {
 
     test('should calculate the flux proxy correctly for ideal settings', () => {
         // Test calculation consistency against a known reference point (if provided in documentation).
-        const expectedFlux = /* Calculation based on B * RO^2 * RS^2 / dOs^2 */; 
+        const expectedFlux = 51.0204081632/* Calculation based on B * RO^2 * RS^2 / dOs^2 */; 
         const flux = calculateFluxProxy(baseParams);
-        expect(flux).toBeCloseTo(expectedFlux, 0); // Use a small tolerance for floating point math
+        expect(flux).toBeCloseTo(expectedFlux, 1e-6); // Use a small tolerance for floating point math
     });
 
     test('should demonstrate quadratic scaling loss when increasing source distance (dOs)', () => {

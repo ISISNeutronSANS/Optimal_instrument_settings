@@ -6,7 +6,6 @@
 
 // Constants
 export const EPS = 1e-12;
-export const EPS = 1e-12;
 
 /** Checks if two numbers are almost equal within the defined tolerance. */
 export function almostEqual(a, b) {
@@ -46,9 +45,11 @@ export function lineThroughPoints(p1, p2) {
  * @param {number} endZ - Ending z-coordinate.
  * @returns {number} Projected size at the endpoint (simplified).
  */
-export function projectAperture(size, startZ, endZ) {
-    // Placeholder implementation for aperture projection.
-    return size; 
+export function projectAperture(initialSize, startZ = 0, endZ) {
+    if (!finite(endZ)) throw new Error('Invalid end position provided');
+
+    const distanceScale = Math.abs(startZ - endZ); // Scale factor based on travel through medium
+    return initialSize / (distanceScale || Number.EPSILON);
 }
 
 /**
@@ -56,9 +57,14 @@ export function projectAperture(size, startZ, endZ) {
  * @param {Array<{z: number, r: number}>} points - Array of (z, r) data points defining the beam edges.
  * @returns {number} The calculated envelope width.
  */
-export function beamEnvelope(points) {
-    // Placeholder implementation for trajectory analysis.
-    return 0;
+
+export function beamEnvelope(points = []) {
+    if (!Array.isArray(points)) {
+        throw new TypeError("Input must be an array of objects with 'z' and 'r'.");
+    }
+
+    // Return max `r` value or handle edge case
+    return Math.max(...points.map(p => p?.r ?? 0), -Infinity);
 }
 
 /**
@@ -67,7 +73,20 @@ export function beamEnvelope(points) {
  * @param {number} targetZ - Target z-coordinate.
  * @returns {number} The projected x/r coordinate at targetZ.
  */
-export function intersectionAtDistance(startPoint, targetZ) {
-    // Placeholder implementation for detector projection or intersection calculation.
-    return 0;
+export function intersectionAtDistance(startPoint = { x: 0, z: 0 }, targetZ) {
+    if (typeof startPoint !== 'object' || typeof startPoint.x !== 'number' || typeof startPoint.z !== 'number') {
+        throw new TypeError("startPoint must be an object with numeric x and z properties.");
+    }
+
+    const deltaZ = targetZ - startPoint.z;
+
+    // Handle case where no travel in Z
+    if (Math.abs(deltaZ) < Number.EPSILON) {
+        return startPoint.x; // No change along path, so x remains as start point's projection.
+    }
+
+    // Linear interpolation between start X and its scaled distance to targetZ: 
+    // We calculate the effective projected "radius" assuming horizontal linearity in X for given Z progression
+    const deltaX = (targetZ > startPoint.z ? deltaZ : -deltaZ);
+    return startPoint.x + deltaX * Math.sign(deltaX);
 }
