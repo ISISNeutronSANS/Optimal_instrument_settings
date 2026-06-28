@@ -164,6 +164,7 @@ lineThroughPoints()
 projectAperture()
 beamEnvelope()
 intersectionAtDistance()
+heightAtDistance()
 ```
 
 Responsibilities:

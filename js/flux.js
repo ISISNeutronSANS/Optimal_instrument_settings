@@ -7,7 +7,7 @@
 import { almostEqual } from './geometry.js';
 
 // Placeholder: Moderator Brightness (B) value - typically read from user input or fixed constant.
-const MODERATOR_BRIGHTNESS = 1e20; // Example unit: n / (s * cm^2 * sr)
+const MODERATOR_BRIGHTNESS = 1; // Example unit: n / (s * cm^2 * sr)
 
 /**
  * Calculates the dimensionless flux proxy proportional to phase space acceptance volume.
@@ -18,7 +18,7 @@ export function calculateFluxProxy(params) {
     // Formula: Phi ∝ B * RO^2 * RS^2 / dOs²
     console.log("Calculating Flux Proxy...");
     // Placeholder calculation: This needs careful implementation based on 03_flux_and_phase_space.md
-    return MODERATOR_BRIGHTNESS * Math.pow(params.sourceRadius, 2) * Math.pow(params.sampleRadius, 2) / Math.pow(params.dOs, 2);
+    return MODERATOR_BRIGHTNESS * Math.pow(params.sourceSize/2, 2) * Math.pow(params.sampleSize/2, 2) / Math.pow(params.dOs, 2);
 }
 
 /**

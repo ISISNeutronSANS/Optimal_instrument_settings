@@ -1,7 +1,7 @@
 /** 
  * @module geometry
  * Pure mathematical functions for ray tracing and aperture projection.
- * Contains: lineThroughPoints(), projectAperture(), beamEnvelope(), intersectionAtDistance()
+ * Contains: lineThroughPoints(), projectAperture(), beamEnvelope(), intersectionAtDistance(), heightAtDistance()
  */
 
 // Constants
@@ -26,6 +26,38 @@ export function safeDivide(numerator, denominator) {
     return numerator / denominator;
 }
 
+// --- Utility Functions Start ---
+
+/**
+ * Calculates the slope between two points/measurements.
+ * Formula: slope = (size1 - size2) / (distance1 - distance2)
+ * 
+ * @param {number} sizeA - Size measurement at point A.
+ * @param {number} sizeB - Size measurement at point B.
+ * @param {number} distanceA - Distance associated with size A.
+ * @param {number} distanceB - Distance associated with size B.
+ * @returns {number} The calculated slope of the ray.
+ * @throws {Error} If the distances are equal, preventing division by zero.
+ */
+export function calculateSlope(sizeA, sizeB, distanceA, distanceB) {
+    if (Math.abs(distanceA - distanceB) < Number.EPSILON) {
+        throw new Error("Cannot calculate slope: The distance difference between the two points is zero.");
+    }
+    return (sizeA - sizeB) / (distanceA - distanceB);
+}
+
+/**
+ * Calculates the divergence angle in radians given a calculated slope.
+ * Formula: divergenceAngle = Math.atan(slope)
+ * 
+ * @param {number} slope - The calculated slope of the ray (dy/dx).
+ * @returns {number} The divergence angle in radians.
+ */
+export function calculateDivergenceAngle(slope) {
+    return Math.atan(slope);
+}
+
+
 /**
  * Calculates the line passing through two points in 2D/3D space (simplified for 1D transverse plane analysis).
  * @param {Object} p1 - {x: number, z: number}
@@ -46,7 +78,7 @@ export function lineThroughPoints(p1, p2) {
  * @returns {number} Projected size at the endpoint (simplified).
  */
 export function projectAperture(initialSize, startZ = 0, endZ) {
-    if (!finite(endZ)) throw new Error('Invalid end position provided');
+    if (!Number.isFinite(endZ)) throw new Error('Invalid end position provided');
 
     const distanceScale = Math.abs(startZ - endZ); // Scale factor based on travel through medium
     return initialSize / (distanceScale || Number.EPSILON);
@@ -68,25 +100,47 @@ export function beamEnvelope(points = []) {
 }
 
 /**
- * Calculates the intersection point or position at a given distance 'z'.
+ * Calculates the intersection point or position at a given distance 'z', where x(z) =0.
  * @param {Object} startPoint - Initial point {x: number, z: number}.
+ * @param {number} slope - Target slope.
+ * @returns {number} The projected x/r coordinate at targetZ.
+ */
+export function intersectionAtDistance(startPoint = { x: 0, z: 0 },slope) {
+    if (typeof startPoint !== 'object' || typeof startPoint.x !== 'number' || typeof startPoint.z !== 'number') {
+        throw new TypeError("startPoint must be an object with numeric x and z properties.");
+    }
+
+    // Handle case where no converging slope
+    if ( slope >= 1) {
+        return Infinity; // No change along path, so x remains as start point's projection.
+    }
+
+    // Linear interpolation between start X and returns z value for which x!=0 
+    const intersection_Z = - startPoint.x / slope + startPoint.z;
+    return intersection_Z;
+}
+
+/**
+ * Calculates the extrapolated height at a given distance 'z'.
+ * @param {Object} startPoint - Initial point {x: number, z: number}.
+ * @param {number} slope - Target slope.
  * @param {number} targetZ - Target z-coordinate.
  * @returns {number} The projected x/r coordinate at targetZ.
  */
-export function intersectionAtDistance(startPoint = { x: 0, z: 0 }, targetZ) {
+export function heightAtDistance(startPoint = { x: 0, z: 0 }, slope, targetZ) {
     if (typeof startPoint !== 'object' || typeof startPoint.x !== 'number' || typeof startPoint.z !== 'number') {
         throw new TypeError("startPoint must be an object with numeric x and z properties.");
     }
 
     const deltaZ = targetZ - startPoint.z;
 
-    // Handle case where no travel in Z
-    if (Math.abs(deltaZ) < Number.EPSILON) {
+
+    // Handle case where no travel in Z or no converging slope (slope >= 1)
+    if (Math.abs(deltaZ) < Number.EPSILON || slope >= 1) {
         return startPoint.x; // No change along path, so x remains as start point's projection.
     }
 
-    // Linear interpolation between start X and its scaled distance to targetZ: 
-    // We calculate the effective projected "radius" assuming horizontal linearity in X for given Z progression
-    const deltaX = (targetZ > startPoint.z ? deltaZ : -deltaZ);
-    return startPoint.x + deltaX * Math.sign(deltaX);
+    // Linear interpolation between start X and its scaled distance to targetZ
+    
+    return startPoint.x + slope * deltaZ;
 }
