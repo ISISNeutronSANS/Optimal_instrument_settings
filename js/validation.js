@@ -31,7 +31,7 @@ export function validateConfiguration(config) {
     // Placeholder for full distance sequence validation (Source -> Slits... -> Detector)
     
     // --- 3. Physical Validity Checks ---
-    if (isNaN(config.detectorDistance) || !isFinite(config.detectorDistance)) {
+    if (isNaN(config.detectorDistance) || !Number.isFinite(config.detectorDistance)) {
         errors.push("Detector Distance must be a finite, non-NaN number.");
     }
 
