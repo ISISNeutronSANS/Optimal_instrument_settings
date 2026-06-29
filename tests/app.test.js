@@ -261,7 +261,7 @@ describe('App DOM Tests', () => {
         expect(mockElements.slitPos0.disabled).toBe(true);
     });
 
-    test('preset change should populate UI and compute', () => {
+    test('preset change should populate UI and compute results (not N/A)', () => {
         app.initApp();
         const changeHandler = mockElements.presetSelect._listeners.change?.[0];
         expect(changeHandler).toBeDefined();
@@ -275,6 +275,52 @@ describe('App DOM Tests', () => {
         expect(mockElements.dOs.disabled).toBe(true);
         expect(mockElements.detectorDistance.disabled).toBe(true);
         expect(mockElements.statusResult.textContent.length).toBeGreaterThan(0);
+
+        // Results panel must be updated with computed preset values, not 'N/A'.
+        expect(mockElements.umbraResult.textContent).not.toBe('N/A');
+        expect(mockElements.penumbraResult.textContent).not.toBe('N/A');
+        expect(mockElements.totalWidthResult.textContent).not.toBe('N/A');
+        expect(mockElements.angularWidthResult.textContent).not.toBe('N/A');
+        expect(mockElements.sourceViewAngleResult.textContent).not.toBe('N/A');
+        expect(mockElements.fluxProxyResult.textContent).not.toBe('N/A');
+        expect(mockElements.relativeFluxResult.textContent).not.toBe('N/A');
+        expect(mockElements.scoreResult.textContent).not.toBe('N/A');
+
+        // And the values must match the ZOOM_8m computation.
+        expect(mockElements.umbraResult.textContent).toBe('2.0815');
+        expect(mockElements.penumbraResult.textContent).toBe('5.7554');
+        expect(mockElements.fluxProxyResult.textContent).toBe('8.281145');
+    });
+
+    test('switching presets should update the results panel with different values', () => {
+        app.initApp();
+        const changeHandler = mockElements.presetSelect._listeners.change?.[0];
+        expect(changeHandler).toBeDefined();
+
+        // Load ZOOM_4m first and capture its results.
+        mockElements.presetSelect.value = 'ZOOM_4m';
+        changeHandler();
+        const umbra4 = mockElements.umbraResult.textContent;
+        const flux4 = mockElements.fluxProxyResult.textContent;
+        expect(umbra4).not.toBe('N/A');
+        expect(flux4).not.toBe('N/A');
+        expect(umbra4).toBe('0.9300'); // ZOOM_4m umbra
+
+        // Now switch to ZOOM_8m — the results must change accordingly.
+        mockElements.presetSelect.value = 'ZOOM_8m';
+        changeHandler();
+        const umbra8 = mockElements.umbraResult.textContent;
+        const flux8 = mockElements.fluxProxyResult.textContent;
+        expect(umbra8).not.toBe(umbra4);
+        expect(flux8).not.toBe(flux4);
+        expect(umbra8).toBe('2.0815'); // ZOOM_8m umbra
+
+        // And ZOOM_9.6m gives yet another set of values.
+        mockElements.presetSelect.value = 'ZOOM_9.6m';
+        changeHandler();
+        expect(mockElements.umbraResult.textContent).not.toBe(umbra8);
+        expect(mockElements.umbraResult.textContent).not.toBe('N/A');
+        expect(mockElements.umbraResult.textContent).toBe('0.7286');
     });
 
     test('preset change should disable dOs and LSD', () => {

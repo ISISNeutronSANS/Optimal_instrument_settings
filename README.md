@@ -47,9 +47,25 @@ The files give information on
 
 ## Running it
 
-Open `index.html` from this repository in a browser.
+Open `index.html` from this repository directly in a browser (via `file://`).
 
-The implementation is intentionally self-contained: plain HTML, CSS and or JavaScript with no extra build step. A user should be simly open it in a webbrower.
+The implementation is intentionally self-contained: plain HTML, CSS and JavaScript with no extra build step for the end user. A user can simply open it in a web browser.
+
+### How the JavaScript is loaded
+
+`index.html` loads `app.bundle.js` as a **classic** `<script>` (not `<script type="module">`). ES modules are blocked by the browser's CORS policy when a page is opened via the `file://` protocol (Chrome/Edge reject cross-origin module requests from a `null` origin), which is why the modular source in `js/` cannot be imported directly from a local file.
+
+`app.bundle.js` is a concatenation of the ES modules in `js/` produced by a tiny dependency-free Node script. The modular `js/` files remain the source of truth and are what the Jest tests import.
+
+If you edit any file under `js/`, regenerate the bundle (requires Node.js, no npm/webpack/vite):
+
+```bash
+node tools/bundle.cjs
+# or
+npm run build:bundle
+```
+
+The committed `app.bundle.js` is always up to date, so end users never need to run this.
 
 ## Testing it
 
