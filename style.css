@@ -70,3 +70,35 @@ input[type="number"], select {
     color: red;
     font-weight: bold;
 }
+
+input:disabled[data-preset-controlled="true"],
+input:disabled {
+    background-color: #f5f5f5;
+    color: #666;
+    cursor: not-allowed;
+}
+
+.slit-control {
+    margin-bottom: 15px;
+    padding: 10px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+    background: #fafafa;
+}
+
+.slit-control label {
+    display: inline-block;
+    margin-top: 5px;
+    margin-right: 10px;
+    font-weight: normal;
+}
+
+.slit-control input[type="checkbox"] {
+    width: auto;
+    margin-right: 10px;
+}
+
+.slit-control input[type="number"] {
+    width: calc(50% - 20px);
+    display: inline-block;
+}

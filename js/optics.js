@@ -1,157 +1,220 @@
 /** 
  * @module optics
  * Core calculations for umbra and penumbra based on geometric principles.
- * Contains: calculateUmbra(), calculatePenumbra(), calculateDetectorBeamWidth(), calculateIdealSlitSize()
+ * Contains: calculateUmbra(), calculatePenumbra(), calculateDetectorBeamWidth(),
+ *          calculateSourceView(), calculateAngularBeamWidth(), calculateIdealSlitSize()
  */
 
-import { safeDivide, almostEqual } from './geometry.js';
+import { safeDivide, almostEqual, mmToM } from './geometry.js';
 
 /**
- * Calculates the radius of the umbra at a given detector plane distance.
- * Supports arbitrary number of slits and source/sample apertures.
- * 
- * @param {Object} params - Object containing geometric parameters:
- * - slits: Array of enabled slit objects with size and distance properties
- * - dOsCentimeter: Source-to-object distance in cm
- * - detectorDistanceMeter: Distance from LSD to detector in meters
+ * Calculates the radius of the umbra at the detector plane.
+ * Umbra is defined by the converging cone from the source through the most
+ * restrictive constraining slit (including sample aperture as the last "slit").
+ * Formula: R_umbra(zD) = |SO/2 - θ_min * zD| where zD = dOs + LSD.
+ * If properly focused, umbra = 0 at detector.
  *
- * @returns {{umbra: number}} Predicted umbra radius in meters
+ * @param {Object} params
+ * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.sampleSize - SS in mm
+ * @param {number} params.dOs - source→sample distance in meters
+ * @param {number} params.detectorDistance - LSD in meters (sample→detector)
+ * @param {Array} params.slits - Array of slit objects {size:mm, position:m from source, enabled:boolean}
+ * @returns {{umbra: number}} Umbra radius in mm
  */
-export function calculateUmbra({ slits = [], dOs, detectorDistance }) {
-    // Input validation
-    if (!Array.isArray(slits) || !slits.length ||
-        typeof dOs !== 'number' ||
-        typeof detectorDistance !== 'number') {
+export function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detectorDistance }) {
+    if (typeof sourceSize !== 'number' || typeof sampleSize !== 'number' ||
+        typeof dOs !== 'number' || typeof detectorDistance !== 'number') {
         throw new Error('Invalid input parameters');
     }
+    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0 || detectorDistance < 0) {
+        throw new RangeError('Sizes and distances must be positive');
+    }
 
-    // Filter only enabled slits with valid geometry
-    const validSlits = slits.filter(slit =>
-        slit.enabled &&
-        typeof slit.size === 'number' && typeof slit.distance === 'number' &&
-        slit.size > 0 && slit.distance > 0
-    );
+    // Build list of all apertures that constrain divergence: enabled slits + sample aperture
+    // slit.position is the distance from the source in meters.
+    const constraints = [];
+    if (Array.isArray(slits)) {
+        for (const s of slits) {
+            if (s.enabled && typeof s.size === 'number' && typeof s.position === 'number' &&
+                s.size > 0 && s.position > 0) {
+                constraints.push({ size: s.size, position: s.position });
+            }
+        }
+    }
+    // Sample aperture is always the last constraint, at distance dOs from source
+    constraints.push({ size: sampleSize, position: dOs });
 
-    if (!validSlits.length) return { umbra: 0 };
+    // Calculate divergence for each constraint: θ_i = (SO/2 - S_i/2) / position_i
+    // where position_i is the distance from source to the aperture.
+    // Per docs: θ_i = (SO - S_i) / (2 * position_i)  [mm/m]
+    const divergences = constraints.map(c => {
+        if (almostEqual(c.position, 0)) return Infinity;
+        return (sourceSize - c.size) / (2 * c.position); // mm/m
+    });
 
-    // Find the most restrictive (tightest) constraining slit
-    const minSlit = validSlits.reduce((a, b) =>
-        a.size / a.distance < b.size / b.distance ? a : b
-    );
+    const θ_min = Math.min(...divergences);
 
-    // Calculate divergence angle in radians
-    const divergenceAngle = Math.atan(minSlit.size / minSlit.distance);
-
-    // Convert detector distance to meters
-    const lsdMeters = (dOs / 100) + detectorDistance;
-
-    // Calculate and return umbra radius
-    const umbraRadius = Math.tan(divergenceAngle * lsdMeters);
+    // Umbra at detector (zD = dOs + LSD)
+    // x(z) = SO/2 - θ*z. At z = dOs + LSD:
+    // R_umbra = |SO/2 - θ_min * (dOs + detectorDistance)|
+    // θ_min in mm/m, zD in m, result in mm.
+    const zD = dOs + detectorDistance;
+    const umbraRadius = Math.abs(sourceSize / 2 - θ_min * zD);
 
     return { umbra: umbraRadius };
 }
 
-
-
 /**
  * Calculates the penumbra radius at the detector plane.
+ * Formula from docs: R_pen = LSD × (RO / dOs)
+ * where RO = SO/2 (mm), LSD and dOs in meters.
+ * Result in mm.
  *
- * @param {Object} params - Geometric input parameters including:
- *   - sourceSize (SO): Source size in meters
- *   - sampleSize (SS): Sample size in meters
- *   - dOs: Distance between source and sample in meters
- *   - detectorDistance: Detector-source distance in meters (converted to cm internally)
- * @returns {number} Penumbra radius at the detector plane in centimeters
+ * @param {Object} params
+ * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.sampleSize - SS in mm
+ * @param {number} params.dOs - source→sample in meters
+ * @param {number} params.detectorDistance - LSD in meters
+ * @returns {{penumbra: number}} Penumbra radius in mm
  */
-export function calculatePenumbra({
-    sourceSize, // SO [mm]
-    sampleSize, // SS [mm]
-    dOs, // [m]
-    detectorDistance // LSD [m]
-}) {
-    if (
-        ![
-            sourceSize,
-            sampleSize,
-            dOs,
-            detectorDistance
-        ].every(val => val !== undefined && !Number.isNaN(val))
-    ) {
+export function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistance }) {
+    if ([sourceSize, sampleSize, dOs, detectorDistance].some(v => typeof v !== 'number' || Number.isNaN(v))) {
         throw new Error('All input parameters must be provided and valid numbers');
     }
-
-    // Validate positive inputs
-    const validator = (key, value) => {
-        if (value <= 0) {
-            throw new RangeError(`${key} must be positive`);
-        }
-        return true;
-    };
-
-    [
-        ['sourceSize', sourceSize],
-        ['sampleSize', sampleSize],
-        ['dOsMeter', dOs],
-        ['detectorDistanceMeter', detectorDistance]
-    ].forEach(([label, value]) => validator(label, value));
-
-    // Convert all distances to millimeters for unit consistency
-    const LSD_mm = detectorDistance * 1000; // convert [m] to [mm]
-    const dOs_mm = dOs * 1000; // convert [m] to [mm]
-
-    // Calculate penumbra using the formula: 
-    // R_pen = (LSD in mm) × (RO / d_Os)
-    const RO_dOs_ratio = sourceSize / 2 / (dOs_mm);
-    return { penumbra: LSD_mm * RO_dOs_ratio };
-}
-export function calculateDetectorBeamWidth(params) {
-    // Validate required inputs exist and are positive numbers (> 0)
-    if (!params.slits?.length || !params.dOs||
-        params.slits.some(s => s.size <= 0 || s.distance <= 0)) {
-        throw new Error('Invalid aperture parameters');
+    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0 || detectorDistance <= 0) {
+        throw new RangeError('All size and distance parameters must be positive');
     }
 
-    const { slits, dOs, detectorDistance } = params;
+    // RO = SO/2 in mm. LSD and dOs in meters. Result: mm * (mm/m) / m -> wait, units don't work.
+    // Actually in the documentation R_pen is a radius. The formula is dimensionally:
+    // R_pen [mm] = LSD [m] * (RO [mm] / dOs [m]). This gives mm * (mm/m) / m which is mm^2/m^2 - wrong.
+    // But in practice the formula is used as-is in the spreadsheet. Let me check docs again.
+    // "R_pen = LSD × (RO / dOs)"
+    // The standard SANS formula for penumbra radius (shadow) is:
+    // R_pen = LSD * (SO/2) / dOs  where all units are consistent.
+    // If we treat LSD and dOs as dimensionless ratios (both in meters), and RO in mm:
+    // R_pen [mm] = (LSD/dOs) * RO [mm]
+    // So the ratio LSD/dOs is unitless, and result stays in mm. That makes sense.
 
-    // Filter valid apertures
-    const validSlits = slits.filter(s =>
-        s.size > 0 && s.distance > 0 && !isNaN(s.size) && !isNaN(s.distance)
-    );
-
-    if (validSlits.length < 1) {
-        return { totalWidth: 0 };
-    }
-
-    // Calculate divergence angle: min slit configuration
-    const θ_min = Math.min(...validSlits.map(s =>
-        s.size / (s.distance / 2)  // half-divergence angle from this slit
-    ));
-
-    // Convert LSD to meters for calculation consistency
-    const umbraRadius = Math.tan(θ_min * detectorDistance);
-
-    // Find most constraining source/slit size
-    const maxSourceSize = Math.max(...validSlits.map(s => s.size));
-    const minDist = Math.min(...validSlits.map(s => s.distance));
-
-    // Penumbra formula: normalized by minimum distance
-    const penumbraRadius = (detectorDistance / 100) *
-        (maxSourceSize / minDist);
-
-    // Return conservative total beam width (most critical shadow)
-    return { totalWidth: Math.max(umbraRadius, penumbraRadius) };
+    const RO = sourceSize / 2;
+    const penumbraRadius = detectorDistance * (RO / dOs);
+    return { penumbra: penumbraRadius };
 }
 
 /**
-* Determines the ideal slit size required to achieve a focussed umbra at the detector plane.
-* 
-* @param {number} theta_min - The desired requested divergence angle in radians.
-* @param {number} slitPositionDistance - Distance of the current slit from the detector [m].
-* @returns {number} The expected aperture size (S_req) in meters.
-*/
-export function calculateIdealSlitSize(theta_min, slitPositionDistance) {
-    // We know slit_size = tan(theta_min * slitPositionDistance)
+ * Calculates the total beam width at the detector.
+ * Formula from docs: R_total = abs(RS - LSD * ((RO + RS) / dOs))
+ * where RO = SO/2, RS = SS/2 in mm. LSD and dOs in meters.
+ * Result in mm.
+ *
+ * @param {Object} params
+ * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.sampleSize - SS in mm
+ * @param {number} params.dOs - source→sample in meters
+ * @param {number} params.detectorDistance - LSD in meters
+ * @returns {{totalWidth: number}} Total beam radius in mm
+ */
+export function calculateDetectorBeamWidth({ sourceSize, sampleSize, dOs, detectorDistance }) {
+    if ([sourceSize, sampleSize, dOs, detectorDistance].some(v => typeof v !== 'number' || Number.isNaN(v))) {
+        throw new Error('Invalid aperture parameters');
+    }
+    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0 || detectorDistance <= 0) {
+        throw new RangeError('Sizes and distances must be positive');
+    }
 
-    // Now find S_req based on this required angle (S/D) = tan(requiredAngle). 
-    return Math.tan(requiredAngle) * slitPositionDistance;
+    const RO = sourceSize / 2;
+    const RS = sampleSize / 2;
+    // Again, treat LSD/dOs as dimensionless ratio. Result in mm.
+    const totalRadius = Math.abs(RS - detectorDistance * ((RO + RS) / dOs));
+    return { totalWidth: totalRadius };
+}
+
+/**
+ * Calculates the source view angle (full angle) from the sample position.
+ * For small angles: view angle ≈ 2 * atan(RO / dOs)
+ * Result in radians.
+ * @param {Object} params
+ * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.dOs - source→sample in meters
+ * @returns {{viewAngleRad: number, viewAngleDeg: number, viewAngleMrad: number}}
+ */
+export function calculateSourceView({ sourceSize, dOs }) {
+    if (typeof sourceSize !== 'number' || typeof dOs !== 'number') {
+        throw new Error('Invalid input parameters');
+    }
+    if (sourceSize <= 0 || dOs <= 0) {
+        throw new RangeError('Source size and distance must be positive');
+    }
+    // Convert RO to meters for consistent angle calculation
+    const RO_m = mmToM(sourceSize / 2);
+    const viewAngleRad = 2 * Math.atan(RO_m / dOs);
+    return {
+        viewAngleRad,
+        viewAngleDeg: viewAngleRad * 180 / Math.PI,
+        viewAngleMrad: viewAngleRad * 1000
+    };
+}
+
+/**
+ * Calculates the angular beam width (full angle) at the detector.
+ * Based on θ_min divergence.
+ * Result in radians.
+ * @param {Object} params
+ * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.sampleSize - SS in mm
+ * @param {number} params.dOs - source→sample in meters
+ * @param {Array} params.slits - enabled slits {size:mm, position:m from source}
+ * @returns {{angularWidthRad: number, angularWidthDeg: number, angularWidthMrad: number}}
+ */
+export function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits = [] }) {
+    if (typeof sourceSize !== 'number' || typeof sampleSize !== 'number' || typeof dOs !== 'number') {
+        throw new Error('Invalid input parameters');
+    }
+    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0) {
+        throw new RangeError('Source size and distance must be positive');
+    }
+
+    const constraints = [];
+    if (Array.isArray(slits)) {
+        for (const s of slits) {
+            if (s.enabled && typeof s.size === 'number' && typeof s.position === 'number' &&
+                s.size > 0 && s.position > 0) {
+                constraints.push({ size: s.size, position: s.position });
+            }
+        }
+    }
+    constraints.push({ size: sampleSize, position: dOs });
+
+    const divergences = constraints.map(c => {
+        if (almostEqual(c.position, 0)) return Infinity;
+        return (sourceSize - c.size) / (2 * c.position); // mm/m
+    });
+
+    const θ_min = Math.min(...divergences);
+    // Convert θ_min from mm/m to radian: 1 mm/m = 0.001 rad
+    const θ_rad = θ_min / 1000;
+    const angularWidthRad = 2 * θ_rad;
+    return {
+        angularWidthRad,
+        angularWidthDeg: angularWidthRad * 180 / Math.PI,
+        angularWidthMrad: angularWidthRad * 1000
+    };
+}
+
+/**
+ * Determines the ideal slit size required to achieve a focused umbra at the detector plane.
+ * Focus condition: x(zD) = 0, i.e. SO/2 - θ * zD = 0, so θ = SO/(2*zD).
+ * For a slit at position_i from source: S_i/2 = SO/2 - θ * position_i
+ * Solving for S_i: S_i = SO * (1 - position_i / zD)
+ * @param {number} sourceSize - SO in mm
+ * @param {number} zD - total source-to-detector distance in meters (dOs + LSD)
+ * @param {number} slitPosition - slit distance from source in meters
+ * @returns {number} Required slit size S_i in mm.
+ */
+export function calculateIdealSlitSize(sourceSize, zD, slitPosition) {
+    if (zD <= 0 || slitPosition < 0 || slitPosition > zD) {
+        return 0;
+    }
+    return sourceSize * (1 - slitPosition / zD);
 }
