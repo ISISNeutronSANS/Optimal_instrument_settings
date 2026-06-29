@@ -7,9 +7,14 @@
 // Constants
 export const EPS = 1e-12;
 
-/** Checks if two numbers are almost equal within the defined tolerance. */
-export function almostEqual(a, b) {
-    return Math.abs(a - b) <= EPS;
+/** Checks if two numbers are almost equal within the defined tolerance.
+ * Uses relative tolerance when numbers are large. */
+export function almostEqual(a, b, absTol = EPS, relTol = EPS) {
+    if (a === b) return true;
+    const diff = Math.abs(a - b);
+    const maxAbs = Math.max(Math.abs(a), Math.abs(b));
+    if (maxAbs === 0) return diff <= absTol;
+    return diff <= absTol + relTol * maxAbs;
 }
 
 /** Clamps a value between a min and max range. */
@@ -17,113 +22,94 @@ export function clamp(value, min = -Infinity, max = Infinity) {
     return Math.max(min, Math.min(max, value));
 }
 
-/** Performs safe division to prevent NaN/Infinity propagation. */
-export function safeDivide(numerator, denominator) {
+/** Performs safe division to prevent NaN/Infinity propagation.
+ * Returns 0 if denominator is near zero, avoiding NaN. */
+export function safeDivide(numerator, denominator, fallback = 0) {
     if (almostEqual(denominator, 0)) {
-        console.warn("Division by zero detected.");
-        return NaN; // Or a defined large sentinel value depending on physics context
+        return fallback;
     }
     return numerator / denominator;
 }
 
-// --- Utility Functions Start ---
-
 /**
- * Calculates the slope between two points/measurements.
- * Formula: slope = (size1 - size2) / (distance1 - distance2)
- * 
- * @param {number} sizeA - Size measurement at point A.
- * @param {number} sizeB - Size measurement at point B.
- * @param {number} distanceA - Distance associated with size A.
- * @param {number} distanceB - Distance associated with size B.
- * @returns {number} The calculated slope of the ray.
- * @throws {Error} If the distances are equal, preventing division by zero.
- */
-export function calculateSlope(sizeA, sizeB, distanceA, distanceB) {
-    if (Math.abs(distanceA - distanceB) < Number.EPSILON) {
-        throw new Error("Cannot calculate slope: The distance difference between the two points is zero.");
-    }
-    return (sizeA - sizeB) / (distanceA - distanceB);
-}
-
-/**
- * Calculates the divergence angle in radians given a calculated slope.
- * Formula: divergenceAngle = Math.atan(slope)
- * 
- * @param {number} slope - The calculated slope of the ray (dy/dx).
- * @returns {number} The divergence angle in radians.
- */
-export function calculateDivergenceAngle(slope) {
-    return Math.atan(slope);
-}
-
-
-/**
- * Calculates the line passing through two points in 2D/3D space (simplified for 1D transverse plane analysis).
+ * Calculates the line passing through two points in the transverse plane.
+ * Returns slope (dx/dz) and intercept.
  * @param {Object} p1 - {x: number, z: number}
  * @param {Object} p2 - {x: number, z: number}
- * @returns {object} Object describing the line parameters.
+ * @returns {{slope: number, intercept: number, z1: number, z2: number}}
  */
 export function lineThroughPoints(p1, p2) {
-    // Placeholder implementation for ray propagation or geometric calculation.
-    // Logic must be refined based on 01_geometry.md theory.
-    return null;
+    if (typeof p1 !== 'object' || typeof p2 !== 'object' ||
+        typeof p1.x !== 'number' || typeof p1.z !== 'number' ||
+        typeof p2.x !== 'number' || typeof p2.z !== 'number') {
+        throw new TypeError("Points must be objects with numeric x and z properties.");
+    }
+    if (almostEqual(p1.z, p2.z)) {
+        throw new Error("Cannot define line: both points have the same z coordinate.");
+    }
+    const slope = (p2.x - p1.x) / (p2.z - p1.z);
+    const intercept = p1.x - slope * p1.z;
+    return { slope, intercept, z1: p1.z, z2: p2.z };
 }
 
 /**
- * Projects an aperture (e.g., source or slit) onto a given distance plane.
- * @param {number} size - The physical size of the aperture/slit.
- * @param {number} startZ - Starting z-coordinate.
- * @param {number} endZ - Ending z-coordinate.
- * @returns {number} Projected size at the endpoint (simplified).
+ * Projects an aperture (e.g., source or slit) onto a given distance plane using similar triangles.
+ * In the documentation, ray equation is x(z) = SO/2 - θ*z. This projects the half-size linearly.
+ * For aperture projection, the full size scales linearly with distance from focus point.
+ * Here we compute the projected half-height at endZ from a point at startZ with given half-size.
+ * @param {number} halfSize - Half-size of aperture (e.g., SO/2) in meters.
+ * @param {number} startZ - Starting z-coordinate of aperture.
+ * @param {number} endZ - Target z-coordinate.
+ * @param {number} focusZ - z-coordinate of focus point (default Infinity for parallel projection, or source for simple scaling).
+ * For ray projection from a source at z=0: projectedHalfSize = halfSize * (endZ / startZ) when projecting from source plane.
+ * Simpler: returns the linearly scaled size assuming source at origin.
+ * @returns {number} Projected half-size at endZ.
  */
-export function projectAperture(initialSize, startZ = 0, endZ) {
-    if (!Number.isFinite(endZ)) throw new Error('Invalid end position provided');
-
-    const distanceScale = Math.abs(startZ - endZ); // Scale factor based on travel through medium
-    return initialSize / (distanceScale || Number.EPSILON);
+export function projectAperture(halfSize, startZ, endZ) {
+    if (!Number.isFinite(startZ) || !Number.isFinite(endZ)) {
+        throw new Error('Invalid position provided');
+    }
+    if (almostEqual(startZ, 0)) {
+        return halfSize; // No projection from origin
+    }
+    return halfSize * (endZ / startZ);
 }
 
 /**
  * Calculates the beam envelope or maximum radial extent along a path.
  * @param {Array<{z: number, r: number}>} points - Array of (z, r) data points defining the beam edges.
- * @returns {number} The calculated envelope width.
+ * @returns {number} The calculated envelope width (max radius).
  */
-
 export function beamEnvelope(points = []) {
     if (!Array.isArray(points)) {
         throw new TypeError("Input must be an array of objects with 'z' and 'r'.");
     }
-
-    // Return max `r` value or handle edge case
-    return Math.max(...points.map(p => p?.r ?? 0), -Infinity);
+    if (points.length === 0) return 0;
+    return Math.max(...points.map(p => p?.r ?? 0));
 }
 
 /**
- * Calculates the intersection point or position at a given distance 'z', where x(z) =0.
+ * Calculates the intersection z-coordinate where height becomes zero (x=0).
+ * Given x(z) = x0 + slope*(z - z0), solve for x(z)=0.
  * @param {Object} startPoint - Initial point {x: number, z: number}.
- * @param {number} slope - Target slope.
- * @returns {number} The projected x/r coordinate at targetZ.
+ * @param {number} slope - dx/dz.
+ * @returns {number} The z coordinate where x=0.
  */
-export function intersectionAtDistance(startPoint = { x: 0, z: 0 },slope) {
+export function intersectionAtDistance(startPoint = { x: 0, z: 0 }, slope) {
     if (typeof startPoint !== 'object' || typeof startPoint.x !== 'number' || typeof startPoint.z !== 'number') {
         throw new TypeError("startPoint must be an object with numeric x and z properties.");
     }
-
-    // Handle case where no converging slope
-    if ( slope >= 1) {
-        return Infinity; // No change along path, so x remains as start point's projection.
+    if (almostEqual(slope, 0)) {
+        return startPoint.x === 0 ? startPoint.z : Infinity;
     }
-
-    // Linear interpolation between start X and returns z value for which x!=0 
-    const intersection_Z = - startPoint.x / slope + startPoint.z;
-    return intersection_Z;
+    return startPoint.z - startPoint.x / slope;
 }
 
 /**
  * Calculates the extrapolated height at a given distance 'z'.
+ * x(z) = x0 + slope * (z - z0)
  * @param {Object} startPoint - Initial point {x: number, z: number}.
- * @param {number} slope - Target slope.
+ * @param {number} slope - dx/dz.
  * @param {number} targetZ - Target z-coordinate.
  * @returns {number} The projected x/r coordinate at targetZ.
  */
@@ -131,16 +117,29 @@ export function heightAtDistance(startPoint = { x: 0, z: 0 }, slope, targetZ) {
     if (typeof startPoint !== 'object' || typeof startPoint.x !== 'number' || typeof startPoint.z !== 'number') {
         throw new TypeError("startPoint must be an object with numeric x and z properties.");
     }
-
-    const deltaZ = targetZ - startPoint.z;
-
-
-    // Handle case where no travel in Z or no converging slope (slope >= 1)
-    if (Math.abs(deltaZ) < Number.EPSILON || slope >= 1) {
-        return startPoint.x; // No change along path, so x remains as start point's projection.
+    if (!Number.isFinite(targetZ)) {
+        throw new TypeError("targetZ must be a finite number.");
     }
-
-    // Linear interpolation between start X and its scaled distance to targetZ
-    
+    const deltaZ = targetZ - startPoint.z;
     return startPoint.x + slope * deltaZ;
+}
+
+/** Convert size from mm to meters. */
+export function mmToM(mm) {
+    return mm / 1000;
+}
+
+/** Convert size from meters to mm. */
+export function mToMM(m) {
+    return m * 1000;
+}
+
+/** Convert angle in radians to degrees. */
+export function radToDeg(rad) {
+    return rad * 180 / Math.PI;
+}
+
+/** Convert angle in radians to milliradians. */
+export function radToMrad(rad) {
+    return rad * 1000;
 }

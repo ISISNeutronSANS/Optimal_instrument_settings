@@ -7,6 +7,16 @@
 </head>
 <body>
 
+<div id="error-display" style="color:red; padding:10px; border:2px solid red; margin:10px 0; display:none;">
+    <strong>JavaScript Error:</strong> <span id="error-message"></span>
+</div>
+
+<noscript>
+    <div style="color:red; padding:10px; border:2px solid red; margin:10px 0;">
+        <strong>JavaScript is required</strong> for this application. Please enable JavaScript in your browser.
+    </div>
+</noscript>
+
 <h1>SANS Beamline Slit Optimisation</h1>
 <div id="calculator-container">
     
@@ -26,13 +36,48 @@
 
             <fieldset>
                 <legend>Slit Parameters (S1-S4)</legend>
-                <!-- Placeholder for 4 Slits -->
-                <div id="slitInputs"></div>
+                <div id="slitInputs">
+                    <div class="slit-control" data-index="0">
+                        <label>Slit S1</label>
+                        <input type="checkbox" id="slitEnable0" title="Enable slit">
+                        <label for="slitPos0">Position [m]:</label>
+                        <input type="number" id="slitPos0" value="0" min="0" step="any" disabled>
+                        <label for="slitSize0">Size [mm]:</label>
+                        <input type="number" id="slitSize0" value="10" min="0" step="any" disabled>
+                    </div>
+                    <div class="slit-control" data-index="1">
+                        <label>Slit S2</label>
+                        <input type="checkbox" id="slitEnable1" title="Enable slit" checked>
+                        <label for="slitPos1">Position [m]:</label>
+                        <input type="number" id="slitPos1" value="4.2" min="0" step="any">
+                        <label for="slitSize1">Size [mm]:</label>
+                        <input type="number" id="slitSize1" value="8" min="0" step="any">
+                    </div>
+                    <div class="slit-control" data-index="2">
+                        <label>Slit S3</label>
+                        <input type="checkbox" id="slitEnable2" title="Enable slit" checked>
+                        <label for="slitPos2">Position [m]:</label>
+                        <input type="number" id="slitPos2" value="6.2" min="0" step="any">
+                        <label for="slitSize2">Size [mm]:</label>
+                        <input type="number" id="slitSize2" value="6" min="0" step="any">
+                    </div>
+                    <div class="slit-control" data-index="3">
+                        <label>Slit S4</label>
+                        <input type="checkbox" id="slitEnable3" title="Enable slit" checked>
+                        <label for="slitPos3">Position [m]:</label>
+                        <input type="number" id="slitPos3" value="7.62" min="0" step="any">
+                        <label for="slitSize3">Size [mm]:</label>
+                        <input type="number" id="slitSize3" value="5" min="0" step="any">
+                    </div>
+                </div>
             </fieldset>
 
             <fieldset>
                 <legend>Sample & Detector</legend>
-                <label for="sampleSize">Sample Aperture Size ($SS$):</label>
+                <label for="dOs">Source-to-Sample Distance ($d_{Os}$) [m]:</label>
+                <input type="number" id="dOs" data-param="dOs" value="8.34" min="0.1" step="any" required>
+
+                <label for="sampleSize">Sample Aperture Size ($SS$) [mm]:</label>
                 <input type="number" id="sampleSize" data-param="sampleSize" value="5.0" min="0" step="any" required>
 
                 <label for="detectorDistance">Detector Distance (LSD) [m]:</label>
@@ -40,12 +85,17 @@
             </fieldset>
         </form>
 
-        <h2>2. Predefined Presets</h2>
+        <h2>2. Actions</h2>
         <div class="preset-controls">
              <label for="presetSelect">Load Preset:</label>
-             <select id="presetSelect"></select>
+             <select id="presetSelect">
+                 <option value="ZOOM_4m">ZOOM_4m</option>
+                 <option value="ZOOM_8m" selected>ZOOM_8m</option>
+                 <option value="ZOOM_9.6m">ZOOM_9.6m</option>
+             </select>
              <button id="loadPresetButton">Load</button>
         </div>
+        <button id="optimizeButton">Optimize Slits</button>
         <button id="resetButton">Reset Parameters</button>
     </section>
 
@@ -55,24 +105,38 @@
             <h2>Results & Optimization</h2>
             
             <h3>Beam Characteristics</h3>
-            <div class="result-row"><span class="result-label">Umbra Radius:</span> <span id="umbraResult" class="result-value">N/A</span></div>
-            <div class="result-row"><span class="result-label">Penumbra Radius:</span> <span id="penumbraResult" class="result-value">N/A</span></div>
-            <div class="result-row"><span class="result-label">Total Beam Width:</span> <span id="totalWidthResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Umbra Radius [mm]:</span> <span id="umbraResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Penumbra Radius [mm]:</span> <span id="penumbraResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Total Beam Width [mm]:</span> <span id="totalWidthResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Angular Beam Width [mrad]:</span> <span id="angularWidthResult" class="result-value">N/A</span></div>
             <br>
 
             <h3>Flux & Divergence</h3>
-            <div class="result-row"><span class="result-label">Source View Angle (View):</span> <span id="sourceViewAngleResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Source View Angle [deg]:</span> <span id="sourceViewAngleResult" class="result-value">N/A</span></div>
             <div class="result-row"><span class="result-label">Flux Proxy ($\Phi$):</span> <span id="fluxProxyResult" class="result-value">N/A</span></div>
             <div class="result-row"><span class="result-label">Relative Flux:</span> <span id="relativeFluxResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Optimization Score:</span> <span id="scoreResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Status:</span> <span id="statusResult" class="result-value">N/A</span></div>
 
             <h3>Visualization</h3>
             <h4>Beam Trajectory Diagram</h4>
-            <svg id="svg-visualization"></svg>
+            <svg id="svg-visualization" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet"></svg>
         </div>
     </div>
 
 </div>
 
-<script type="module" src="app.js"></script>
+<script type="module" src="./js/app.js"></script>
+<script>
+window.onerror = function(msg, url, line, col, error) {
+    var display = document.getElementById('error-display');
+    var message = document.getElementById('error-message');
+    if (display && message) {
+        message.textContent = msg + ' (line ' + line + ')';
+        display.style.display = 'block';
+    }
+    console.error('Global error:', msg, 'at', url, line, col, error);
+};
+</script>
 </body>
 </html>
