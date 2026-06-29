@@ -215,28 +215,39 @@ export function updateComputation() {
         return;
     }
 
+    // Render results
+    const safeToText = (value, precision = 4) => {
+        if (typeof value === 'number' && isFinite(value)) {
+            return value.toFixed(precision);
+        }
+        return 'NA';
+    };
+
     // Compute optics
-    const umbraRes = calculateUmbra(currentConfig);
-    const penumbraRes = calculatePenumbra(currentConfig);
-    const beamWidthRes = calculateDetectorBeamWidth(currentConfig);
-    const sourceViewRes = calculateSourceView(currentConfig);
-    const angularRes = calculateAngularBeamWidth(currentConfig);
-    const fluxProxy = calculateFluxProxy(currentConfig);
-    const relativeFlux = calculateRelativeFlux(currentConfig);
-    const evaluation = evaluateConfiguration(currentConfig);
+    let umbraRes = calculateUmbra(currentConfig);
+    let penumbraRes = calculatePenumbra(currentConfig);
+    let beamWidthRes = calculateDetectorBeamWidth(currentConfig);
+    let sourceViewRes = calculateSourceView(currentConfig);
+    let angularRes = calculateAngularBeamWidth(currentConfig);
+    let fluxProxyValue = calculateFluxProxy(currentConfig);
+    let relativeFluxValue = calculateRelativeFlux(currentConfig);
+    let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
 
     // Render results
-    if (results.umbra) {
-        results.umbra.textContent = umbraRes.umbra ? umbraRes.umbra.toFixed(4) : 'N/A';
+    if (results.umbra && umbraRes) {
+        results.umbra.textContent = safeToText(umbraRes.umbra);
+    } 
+    
+    if (results.penumbra && penumbraRes) {
+        results.penumbra.textContent = safeToText(penumbraRes.penumbra);
     }
-    if (results.penumbra) results.penumbra.textContent = penumbraRes.penumbra.toFixed(4);
-    if (results.totalWidth) results.totalWidth.textContent = beamWidthRes.totalWidth.toFixed(4);
-    if (results.angularWidth) results.angularWidth.textContent = angularRes.angularWidthMrad.toFixed(4);
-    if (results.sourceViewAngle) results.sourceViewAngle.textContent = sourceViewRes.viewAngleDeg.toFixed(4);
-    if (results.fluxProxy) results.fluxProxy.textContent = fluxProxy.toFixed(6);
-    if (results.relativeFlux) results.relativeFlux.textContent = relativeFlux.toFixed(4);
-    if (results.score) results.score.textContent = evaluation.score.toFixed(6);
+    if (results.totalWidth && beamWidthRes) results.totalWidth.textContent = safeToText(beamWidthRes.totalWidth);
+    if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
+    if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
+    if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
+    if (results.relativeFlux && relativeFluxValue) results.relativeFlux.textContent = safeToText(relativeFluxValue);
+    if (results.score && evaluation) results.score.textContent = safeToText(evaluation.score, 6);
     if (results.status) {
         results.status.textContent = evaluation.optimalStatus;
         results.status.className = 'result-value ' + (evaluation.umbra <= 0.01 ? 'optimal' : 'suboptimal');
