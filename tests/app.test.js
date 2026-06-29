@@ -43,7 +43,7 @@ const ids = [
     'slitInputs', 'presetSelect', 'optimizeButton',
     'umbraResult', 'penumbraResult', 'totalWidthResult', 'angularWidthResult',
     'sourceViewAngleResult', 'fluxProxyResult', 'relativeFluxResult', 'scoreResult', 'statusResult',
-    'svg-visualization',
+    'svg-visualization', 'svg-irradiance',
     'slitEnable0', 'slitPos0', 'slitSize0',
     'slitEnable1', 'slitPos1', 'slitSize1',
     'slitEnable2', 'slitPos2', 'slitSize2',
@@ -186,6 +186,9 @@ describe('App DOM Tests', () => {
         app.updateComputation();
         const svg = mockElements['svg-visualization'];
         expect(svg._children.length).toBeGreaterThan(0);
+        // Irradiance map should also be populated.
+        const irr = mockElements['svg-irradiance'];
+        expect(irr._children.length).toBeGreaterThan(0);
     });
 
     test('invalid config should display error in status', () => {

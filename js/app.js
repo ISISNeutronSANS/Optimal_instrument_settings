@@ -10,6 +10,7 @@ import { evaluateConfiguration, findOptimalSlits } from './optimizer.js';
 import { calculateUmbra, calculatePenumbra, calculateDetectorBeamWidth, calculateSourceView, calculateAngularBeamWidth } from './optics.js';
 import { presetToConfig } from './presets.js';
 import { ZOOM_PRESETS, loadPreset, listPresets } from './presets.js';
+import { computeRayDiagram, computeIrradianceProfile } from './visualization.js';
 
 // Default configuration
 const DEFAULT_CONFIG = {
@@ -53,6 +54,7 @@ function getResultElements() {
         score: document.getElementById('scoreResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
+        svgIrradiance: document.getElementById('svg-irradiance'),
     };
 }
 
@@ -241,7 +243,8 @@ export function updateComputation() {
     }
 
     // Render SVG
-    renderSVGVisualization(currentConfig, { umbra: umbraRes.umbra, penumbra: penumbraRes.penumbra, totalWidth: beamWidthRes.totalWidth });
+    renderSVGVisualization(currentConfig);
+    renderIrradianceMap(currentConfig);
 }
 
 function runOptimization() {
@@ -276,26 +279,18 @@ function displayError(errors) {
     }
     // Clear SVG
     if (results.svg) results.svg.innerHTML = '';
+    if (results.svgIrradiance) results.svgIrradiance.innerHTML = '';
 }
 
 // --- SVG Visualization ---
-function renderSVGVisualization(config, results) {
+function renderSVGVisualization(config) {
     const svg = document.getElementById('svg-visualization');
     if (!svg) return;
     svg.innerHTML = '';
 
-    const { sourceSize, sampleSize, dOs, detectorDistance, slits } = config;
-    const zD = dOs + detectorDistance;
-    const enabledSlits = (slits || []).filter(s => s.enabled).sort((a, b) => a.position - b.position);
+    const data = computeRayDiagram(config);
+    if (!data.constraining) return;
 
-    // Determine max radial extent for vertical scaling
-    const RO = sourceSize / 2;
-    const RS = sampleSize / 2;
-    // Penumbra at detector
-    const penumbra = detectorDistance * (RO / dOs);
-    const totalR = Math.max(RO, RS, penumbra, results.totalWidth || 0) * 1.2 + 1;
-
-    // SVG dimensions
     const svgW = 800;
     const svgH = 400;
     const marginL = 60;
@@ -306,17 +301,15 @@ function renderSVGVisualization(config, results) {
     const drawH = svgH - marginT - marginB;
     const cy = svgH / 2;
 
-    // Scales
     const zMin = 0;
-    const zMax = zD;
-    const xMax = totalR;
+    const zMax = data.zMax;
+    const xMax = data.xMax;
     const xScale = drawH / (2 * xMax);
     const zScale = drawW / (zMax - zMin);
 
     const toSvgX = (z) => marginL + (z - zMin) * zScale;
     const toSvgY = (x) => cy - x * xScale;
 
-    // Helper to create SVG element
     function createEl(tag, attrs) {
         const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
         for (const [k, v] of Object.entries(attrs)) {
@@ -328,71 +321,186 @@ function renderSVGVisualization(config, results) {
     // Background
     svg.appendChild(createEl('rect', { x: 0, y: 0, width: svgW, height: svgH, fill: '#fafafa' }));
 
-    // Axis lines
+    // Axis line
     svg.appendChild(createEl('line', { x1: marginL, y1: cy, x2: svgW - marginR, y2: cy, stroke: '#ccc', 'stroke-width': 1 }));
 
-    // Source
-    const sx = toSvgX(0);
-    svg.appendChild(createEl('line', { x1: sx, y1: toSvgY(RO), x2: sx, y2: toSvgY(-RO), stroke: '#d32f2f', 'stroke-width': 3 }));
-    svg.appendChild(createEl('text', { x: sx, y: toSvgY(-RO) - 8, 'text-anchor': 'middle', fill: '#d32f2f', 'font-size': '12px' })).textContent = 'Src';
-
-    // Slits
-    for (const slit of enabledSlits) {
-        const zx = toSvgX(slit.position);
-        const half = slit.size / 2;
-        svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(half), x2: zx, y2: toSvgY(-half), stroke: '#1976d2', 'stroke-width': 2 }));
-        svg.appendChild(createEl('text', { x: zx, y: toSvgY(-half) - 8, 'text-anchor': 'middle', fill: '#1976d2', 'font-size': '10px' })).textContent = slit.id;
+    // --- Shaded umbra region (between upper/lower umbra rays, source -> detector) ---
+    const umbraUpper = data.umbraRays[0];
+    const umbraLower = data.umbraRays[1];
+    if (umbraUpper && umbraLower) {
+        const upToDet = umbraUpper.points.slice(0, 2).concat([{ z: data.zD, x: data.RO - data.thetaMin * data.zD }]);
+        const loToDet = umbraLower.points.slice(0, 2).concat([{ z: data.zD, x: -(data.RO - data.thetaMin * data.zD) }]);
+        const polyPts = upToDet.map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`).concat(
+            loToDet.slice().reverse().map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`)
+        ).join(' ');
+        svg.appendChild(createEl('polygon', { points: polyPts, fill: '#ffe0b2', 'fill-opacity': 0.4, stroke: 'none' }));
     }
 
-    // Sample
-    const smX = toSvgX(dOs);
-    svg.appendChild(createEl('line', { x1: smX, y1: toSvgY(RS), x2: smX, y2: toSvgY(-RS), stroke: '#388e3c', 'stroke-width': 3 }));
-    svg.appendChild(createEl('text', { x: smX, y: toSvgY(-RS) - 8, 'text-anchor': 'middle', fill: '#388e3c', 'font-size': '12px' })).textContent = 'Sample';
-
-    // Detector
-    const detX = toSvgX(zD);
-    svg.appendChild(createEl('line', { x1: detX, y1: toSvgY(xMax), x2: detX, y2: toSvgY(-xMax), stroke: '#555', 'stroke-width': 1, 'stroke-dasharray': '4,2' }));
-    svg.appendChild(createEl('text', { x: detX, y: toSvgY(-xMax) - 8, 'text-anchor': 'middle', fill: '#555', 'font-size': '12px' })).textContent = 'Det';
-
-    // Beam envelope (from source through most restrictive slit)
-    // Find the constraining aperture (minimum divergence)
-    const constraints = enabledSlits.map(s => ({ size: s.size, position: s.position }));
-    constraints.push({ size: sampleSize, position: dOs });
-    let minDiv = Infinity;
-    let constraining = null;
-    for (const c of constraints) {
-        const div = (sourceSize - c.size) / (2 * c.position);
-        if (div < minDiv) {
-            minDiv = div;
-            constraining = c;
+    // --- Apertures ---
+    for (const a of data.apertures) {
+        const zx = toSvgX(a.z);
+        if (a.kind === 'source') {
+            svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(data.RO), x2: zx, y2: toSvgY(-data.RO), stroke: '#d32f2f', 'stroke-width': 3 }));
+            svg.appendChild(createEl('text', { x: zx, y: toSvgY(-data.RO) - 8, 'text-anchor': 'middle', fill: '#d32f2f', 'font-size': '12px' })).textContent = 'Src';
+        } else if (a.kind === 'slit') {
+            const half = a.half;
+            svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(half), x2: zx, y2: toSvgY(-half), stroke: '#1976d2', 'stroke-width': 2 }));
+            svg.appendChild(createEl('text', { x: zx, y: toSvgY(-half) - 8, 'text-anchor': 'middle', fill: '#1976d2', 'font-size': '10px' })).textContent = a.id;
+        } else if (a.kind === 'sample') {
+            svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(data.RS), x2: zx, y2: toSvgY(-data.RS), stroke: '#388e3c', 'stroke-width': 3 }));
+            svg.appendChild(createEl('text', { x: zx, y: toSvgY(-data.RS) - 8, 'text-anchor': 'middle', fill: '#388e3c', 'font-size': '12px' })).textContent = 'Sample';
+        } else if (a.kind === 'detector') {
+            svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(xMax), x2: zx, y2: toSvgY(-xMax), stroke: '#555', 'stroke-width': 1, 'stroke-dasharray': '4,2' }));
+            svg.appendChild(createEl('text', { x: zx, y: toSvgY(-xMax) - 8, 'text-anchor': 'middle', fill: '#555', 'font-size': '12px' })).textContent = 'Det';
         }
     }
 
-    if (constraining) {
-        // Upper edge from source +RO to constraint top, then to detector
-        const z1 = 0, z2 = constraining.position, z3 = zD;
-        const x1 = RO, x2 = constraining.size / 2, x3 = RO / 2 - minDiv * zD;
-        svg.appendChild(createEl('polyline', { points: `${toSvgX(z1)},${toSvgY(x1)} ${toSvgX(z2)},${toSvgY(x2)} ${toSvgX(z3)},${toSvgY(x3)}`, fill: 'none', stroke: '#ff9800', 'stroke-width': 1.5 }));
-        svg.appendChild(createEl('polyline', { points: `${toSvgX(z1)},${toSvgY(-x1)} ${toSvgX(z2)},${toSvgY(-x2)} ${toSvgX(z3)},${toSvgY(-x3)}`, fill: 'none', stroke: '#ff9800', 'stroke-width': 1.5 }));
+    // --- Penumbra rays (source edges -> sample edges -> extended to zMax) ---
+    for (const ray of data.penumbraRays) {
+        const pts = ray.points.filter(p => Number.isFinite(p.x)).map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`).join(' ');
+        svg.appendChild(createEl('polyline', { points: pts, fill: 'none', stroke: '#9c27b0', 'stroke-width': 1, 'stroke-dasharray': '4,3', 'stroke-opacity': 0.7 }));
     }
 
-    // Penumbra lines (source through sample edges)
-    svg.appendChild(createEl('line', { x1: sx, y1: toSvgY(RO), x2: smX, y2: toSvgY(RS), stroke: '#9c27b0', 'stroke-width': 1, 'stroke-dasharray': '3,3' }));
-    svg.appendChild(createEl('line', { x1: sx, y1: toSvgY(-RO), x2: smX, y2: toSvgY(-RS), stroke: '#9c27b0', 'stroke-width': 1, 'stroke-dasharray': '3,3' }));
+    // --- Umbra rays (source edges -> constraining slit -> extended to zMax) ---
+    for (const ray of data.umbraRays) {
+        const pts = ray.points.filter(p => Number.isFinite(p.x)).map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`).join(' ');
+        svg.appendChild(createEl('polyline', { points: pts, fill: 'none', stroke: '#ff9800', 'stroke-width': 1.6 }));
+    }
 
-    // Detector penumbra extent
-    const penTop = toSvgY(penumbra);
-    const penBot = toSvgY(-penumbra);
-    svg.appendChild(createEl('line', { x1: detX - 5, y1: penTop, x2: detX + 5, y2: penTop, stroke: '#9c27b0', 'stroke-width': 1 }));
-    svg.appendChild(createEl('line', { x1: detX - 5, y1: penBot, x2: detX + 5, y2: penBot, stroke: '#9c27b0', 'stroke-width': 1 }));
+    // --- Focus (convergence) point where umbra rays meet ---
+    const detX = toSvgX(data.zD);
+    if (data.focusVisible && data.focusClamp >= 0 && data.focusClamp <= data.zMax) {
+        const fx = toSvgX(data.focusClamp);
+        const fy = toSvgY(0);
+        svg.appendChild(createEl('line', { x1: fx, y1: fy - 8, x2: fx, y2: fy + 8, stroke: '#e65100', 'stroke-width': 1 }));
+        svg.appendChild(createEl('circle', { cx: fx, cy: fy, r: 4, fill: '#e65100', stroke: '#fff', 'stroke-width': 1 }));
+        const label = data.focusZ <= 3 * data.zD
+            ? `Focus z=${data.focusZ.toFixed(2)}m`
+            : `Focus >> ${data.zD.toFixed(1)}m`;
+        svg.appendChild(createEl('text', { x: fx, y: fy - 12, 'text-anchor': 'middle', fill: '#e65100', 'font-size': '11px', 'font-weight': 'bold' })).textContent = label;
+    } else {
+        // Rays effectively parallel (focus at infinity): annotate on the right.
+        svg.appendChild(createEl('text', { x: detX, y: marginT + 6, 'text-anchor': 'end', fill: '#e65100', 'font-size': '11px' })).textContent = 'Focus at infinity (parallel)';
+    }
 
-    // Z-axis labels
-    const ticks = [0, dOs, zD];
+    // --- Detector umbra / penumbra extent markers ---
+    const umbraEdgeY = toSvgY(data.R_umbra);
+    const outerEdgeY = toSvgY(data.R_outer);
+    svg.appendChild(createEl('line', { x1: detX - 6, y1: umbraEdgeY, x2: detX + 6, y2: umbraEdgeY, stroke: '#ff9800', 'stroke-width': 1.5 }));
+    svg.appendChild(createEl('line', { x1: detX - 6, y1: -umbraEdgeY + 2 * cy, x2: detX + 6, y2: -umbraEdgeY + 2 * cy, stroke: '#ff9800', 'stroke-width': 1.5 }));
+    svg.appendChild(createEl('line', { x1: detX - 6, y1: outerEdgeY, x2: detX + 6, y2: outerEdgeY, stroke: '#9c27b0', 'stroke-width': 1.5 }));
+    svg.appendChild(createEl('line', { x1: detX - 6, y1: -outerEdgeY + 2 * cy, x2: detX + 6, y2: -outerEdgeY + 2 * cy, stroke: '#9c27b0', 'stroke-width': 1.5 }));
+
+    // --- Z-axis ticks ---
+    const ticks = [0, data.dOs, data.zD];
+    if (data.focusVisible && data.focusClamp <= data.zD) ticks.push(data.focusClamp);
     for (const z of ticks) {
         const tx = toSvgX(z);
         svg.appendChild(createEl('line', { x1: tx, y1: cy + drawH / 2, x2: tx, y2: cy + drawH / 2 + 5, stroke: '#888', 'stroke-width': 1 }));
         svg.appendChild(createEl('text', { x: tx, y: cy + drawH / 2 + 20, 'text-anchor': 'middle', fill: '#666', 'font-size': '10px' })).textContent = z.toFixed(2) + 'm';
     }
+
+    // --- Legend ---
+    const legendX = marginL + 6;
+    const legendY = marginT + 14;
+    svg.appendChild(createEl('line', { x1: legendX, y1: legendY, x2: legendX + 18, y2: legendY, stroke: '#ff9800', 'stroke-width': 1.6 })).textContent = '';
+    svg.appendChild(createEl('text', { x: legendX + 22, y: legendY + 4, fill: '#ff9800', 'font-size': '10px' })).textContent = 'Umbra rays (converge to focus)';
+    svg.appendChild(createEl('line', { x1: legendX, y1: legendY + 14, x2: legendX + 18, y2: legendY + 14, stroke: '#9c27b0', 'stroke-width': 1, 'stroke-dasharray': '4,3' }));
+    svg.appendChild(createEl('text', { x: legendX + 22, y: legendY + 18, fill: '#9c27b0', 'font-size': '10px' })).textContent = 'Penumbra rays (source \u2192 sample)';
+}
+
+// --- Irradiance Map ---
+function renderIrradianceMap(config) {
+    const svg = document.getElementById('svg-irradiance');
+    if (!svg) return;
+    svg.innerHTML = '';
+
+    const prof = computeIrradianceProfile(config, 121);
+    const { points, R_umbra, R_pen, R_outer, xMax } = prof;
+    if (!points.length) return;
+
+    const svgW = 800;
+    const svgH = 300;
+    const marginL = 60;
+    const marginR = 30;
+    const marginT = 20;
+    const marginB = 50;
+    const drawW = svgW - marginL - marginR;
+    const drawH = svgH - marginT - marginB;
+
+    const xMin = -xMax;
+    const xScale = drawW / (xMax - xMin);
+    const yScale = drawH / 1.0; // intensity 0..1
+    const toX = (x) => marginL + (x - xMin) * xScale;
+    const toY = (i) => marginT + drawH - i * yScale;
+
+    function createEl(tag, attrs) {
+        const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+        for (const [k, v] of Object.entries(attrs)) {
+            el.setAttribute(k, String(v));
+        }
+        return el;
+    }
+
+    // Background
+    svg.appendChild(createEl('rect', { x: 0, y: 0, width: svgW, height: svgH, fill: '#fafafa' }));
+
+    // Axes
+    svg.appendChild(createEl('line', { x1: marginL, y1: marginT + drawH, x2: marginL + drawW, y2: marginT + drawH, stroke: '#888', 'stroke-width': 1 }));
+    svg.appendChild(createEl('line', { x1: marginL, y1: marginT, x2: marginL, y2: marginT + drawH, stroke: '#888', 'stroke-width': 1 }));
+
+    // Gridlines for intensity 0, 0.5, 1
+    for (const i of [0, 0.5, 1]) {
+        const y = toY(i);
+        svg.appendChild(createEl('line', { x1: marginL, y1: y, x2: marginL + drawW, y2: y, stroke: '#ddd', 'stroke-width': 1, 'stroke-dasharray': '2,3' }));
+        svg.appendChild(createEl('text', { x: marginL - 6, y: y + 4, 'text-anchor': 'end', fill: '#666', 'font-size': '10px' })).textContent = i.toFixed(1);
+    }
+
+    // Shaded umbra band (full intensity region)
+    if (R_umbra > 0) {
+        const ux0 = toX(-R_umbra);
+        const ux1 = toX(R_umbra);
+        svg.appendChild(createEl('rect', { x: ux0, y: toY(1), width: ux1 - ux0, height: toY(0) - toY(1), fill: '#ffe0b2', 'fill-opacity': 0.5, stroke: 'none' }));
+    }
+
+    // Intensity profile area + curve
+    const areaPts = `${toX(points[0].x)},${toY(0)} ` + points.map(p => `${toX(p.x)},${toY(p.intensity)}`).join(' ') + ` ${toX(points[points.length - 1].x)},${toY(0)}`;
+    svg.appendChild(createEl('polygon', { points: areaPts, fill: '#1976d2', 'fill-opacity': 0.15, stroke: 'none' }));
+    const linePts = points.map(p => `${toX(p.x)},${toY(p.intensity)}`).join(' ');
+    svg.appendChild(createEl('polyline', { points: linePts, fill: 'none', stroke: '#1565c0', 'stroke-width': 2 }));
+
+    // Markers for umbra and penumbra edges
+    const markLine = (x, color, label) => {
+        const sx = toX(x);
+        svg.appendChild(createEl('line', { x1: sx, y1: marginT, x2: sx, y2: marginT + drawH, stroke: color, 'stroke-width': 1, 'stroke-dasharray': '3,3' }));
+        svg.appendChild(createEl('text', { x: sx, y: marginT - 4, 'text-anchor': 'middle', fill: color, 'font-size': '10px' })).textContent = label;
+    };
+    if (R_umbra > 0) {
+        markLine(-R_umbra, '#e65100', '-R\u2089');
+        markLine(R_umbra, '#e65100', 'R\u2089');
+    }
+    if (R_outer > R_umbra) {
+        markLine(-R_outer, '#9c27b0', '-R\u209a');
+        markLine(R_outer, '#9c27b0', 'R\u209a');
+    }
+
+    // X-axis labels
+    const xTicks = [-xMax, -R_outer, -R_umbra, 0, R_umbra, R_outer, xMax].filter(v => Number.isFinite(v));
+    for (const x of xTicks) {
+        const sx = toX(x);
+        svg.appendChild(createEl('line', { x1: sx, y1: marginT + drawH, x2: sx, y2: marginT + drawH + 4, stroke: '#888', 'stroke-width': 1 }));
+        svg.appendChild(createEl('text', { x: sx, y: marginT + drawH + 16, 'text-anchor': 'middle', fill: '#666', 'font-size': '9px' })).textContent = x.toFixed(2);
+    }
+
+    // Axis titles
+    svg.appendChild(createEl('text', { x: marginL + drawW / 2, y: svgH - 8, 'text-anchor': 'middle', fill: '#444', 'font-size': '11px' })).textContent = 'Transverse position x [mm]';
+    const yTitle = createEl('text', { x: 14, y: marginT + drawH / 2, 'text-anchor': 'middle', fill: '#444', 'font-size': '11px', transform: `rotate(-90 14 ${marginT + drawH / 2})` });
+    yTitle.textContent = 'Irradiance (normalised)';
+    svg.appendChild(yTitle);
+
+    // Header summary
+    svg.appendChild(createEl('text', { x: marginL, y: 14, fill: '#444', 'font-size': '11px' })).textContent =
+        `Detector profile:  R\u2089=${R_umbra.toFixed(3)} mm   R\u209a=${R_pen.toFixed(3)} mm   R_out=${R_outer.toFixed(3)} mm`;
 }
 
 // Auto-init when DOM is ready
