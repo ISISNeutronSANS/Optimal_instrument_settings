@@ -17,21 +17,41 @@ describe('UI Integration Tests', () => {
     test('should load ZOOM_8m preset with correct geometry', () => {
         const preset = loadPreset('ZOOM_8m');
         expect(preset).not.toBeNull();
-        expect(preset.source.size).toBe(10.0);
+        expect(preset.source.size).toBe(12.0);
         expect(preset.sample.position).toBe(8.34);
         expect(preset.detectorDistance).toBe(8.0);
+        expect(preset.slits).toHaveLength(4);
+    });
+
+    test('should load ZOOM_4m preset with correct geometry', () => {
+        const preset = loadPreset('ZOOM_4m');
+        expect(preset).not.toBeNull();
+        expect(preset.source.size).toBe(10.0);
+        expect(preset.sample.position).toBe(4.14);
+        expect(preset.detectorDistance).toBe(4.0);
         expect(preset.slits).toHaveLength(4);
     });
 
     test('should convert preset to flat config format', () => {
         const preset = loadPreset('ZOOM_8m');
         const config = presetToConfig(preset);
-        expect(config.sourceSize).toBe(10.0);
-        expect(config.sampleSize).toBe(5.0);
+        expect(config.sourceSize).toBe(12.0);
+        expect(config.sampleSize).toBe(8.0);
         expect(config.dOs).toBe(8.34);
         expect(config.detectorDistance).toBe(8.0);
         expect(config.slits).toHaveLength(4);
     });
+
+    test('should convert preset to flat config format', () => {
+        const preset = loadPreset('ZOOM_4m');
+        const config = presetToConfig(preset);
+        expect(config.sourceSize).toBe(10.0);
+        expect(config.sampleSize).toBe(4.0);
+        expect(config.dOs).toBe(4.14);
+        expect(config.detectorDistance).toBe(4.0);
+        expect(config.slits).toHaveLength(4);
+    });
+
 
     test('should run full computation for a valid configuration', () => {
         const config = presetToConfig(loadPreset('ZOOM_8m'));
@@ -43,6 +63,29 @@ describe('UI Integration Tests', () => {
         expect(result.results.umbra).toBeGreaterThanOrEqual(0);
         expect(result.errors).toHaveLength(0);
     });
+
+    test('should run full computation for a valid configuration', () => {
+        const config = presetToConfig(loadPreset('ZOOM_4m'));
+        const result = runFullComputation(config);
+        expect(result.valid).toBe(true);
+        expect(result.results).not.toBeNull();
+        expect(result.results.fluxProxy).toBeGreaterThan(0);
+        expect(result.results.relativeFlux).toBeGreaterThan(0);
+        expect(result.results.umbra).toBeGreaterThanOrEqual(0);
+        expect(result.errors).toHaveLength(0);
+    });
+
+    test('should run full computation for a valid configuration', () => {
+        const config = presetToConfig(loadPreset('ZOOM_9.6m'));
+        const result = runFullComputation(config);
+        expect(result.valid).toBe(true);
+        expect(result.results).not.toBeNull();
+        expect(result.results.fluxProxy).toBeGreaterThan(0);
+        expect(result.results.relativeFlux).toBeGreaterThan(0);
+        expect(result.results.umbra).toBeGreaterThanOrEqual(0);
+        expect(result.errors).toHaveLength(0);
+    });
+
 
     test('should fail validation for invalid configuration', () => {
         const badConfig = {
@@ -66,7 +109,7 @@ describe('UI Integration Tests', () => {
         const preset1 = loadPreset('ZOOM_8m');
         const preset2 = loadPreset('ZOOM_8m');
         preset1.source.size = 999;
-        expect(preset2.source.size).toBe(10.0);
+        expect(preset2.source.size).toBe(12.0);
     });
 
     test('validateConfiguration should reject non-object config', () => {
