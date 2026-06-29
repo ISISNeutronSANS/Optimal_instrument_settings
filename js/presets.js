@@ -20,18 +20,18 @@ export const ZOOM_PRESETS = {
             { id: 'S3', position: 2.0, size: 8.0, enabled: true },
             { id: 'S4', position: 3.42, size: 6.0, enabled: true }
         ],
-        sample: { position: 4.14, size: 5.0 },
+        sample: { position: 4.14, size: 4.0 },
         detectorDistance: 4.0,
     },
     "ZOOM_8m": {
-        source: { position: 0.0, size: 10.0 },
+        source: { position: 0.0, size: 12.0 },
         slits: [
             { id: 'S1', position: 0, size: 0, enabled: false },
             { id: 'S2', position: 4.2, size: 8.0, enabled: true },
             { id: 'S3', position: 6.2, size: 6.0, enabled: true },
             { id: 'S4', position: 7.62, size: 5.0, enabled: true }
         ],
-        sample: { position: 8.34, size: 5.0 },
+        sample: { position: 8.34, size: 8.0 },
         detectorDistance: 8.0,
     },
     "ZOOM_9.6m": {

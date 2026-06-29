@@ -40,7 +40,7 @@ const mockElements = {};
 
 const ids = [
     'sourceSize', 'sampleSize', 'dOs', 'detectorDistance',
-    'slitInputs', 'presetSelect', 'loadPresetButton', 'optimizeButton', 'resetButton',
+    'slitInputs', 'presetSelect', 'optimizeButton',
     'umbraResult', 'penumbraResult', 'totalWidthResult', 'angularWidthResult',
     'sourceViewAngleResult', 'fluxProxyResult', 'relativeFluxResult', 'scoreResult', 'statusResult',
     'svg-visualization',
@@ -159,12 +159,18 @@ describe('App DOM Tests', () => {
         expect(mockElements.statusResult.textContent).toMatch(/ACTION REQUIRED|Optimal/i);
     });
 
-    test('reset button should restore defaults', () => {
+    test('preset change should restore default parameters', () => {
         app.initApp();
+        // Tamper with a parameter to confirm the preset change resets it
         mockElements.sourceSize.value = '99';
         app.updateComputation();
-        mockElements.resetButton.click();
-        expect(mockElements.sourceSize.value).toBe('10');
+        // Trigger the preset change handler (auto-loads the selected preset)
+        const changeHandler = mockElements.presetSelect._listeners.change?.[0];
+        expect(changeHandler).toBeDefined();
+        mockElements.presetSelect.value = 'ZOOM_8m';
+        changeHandler();
+        // ZOOM_8m source size is 12.0 (see presets.js)
+        expect(mockElements.sourceSize.value).toBe('12');
     });
 
     test('SVG should be populated after computation', () => {
@@ -252,12 +258,15 @@ describe('App DOM Tests', () => {
         expect(mockElements.slitPos0.disabled).toBe(true);
     });
 
-    test('preset load button should populate UI and compute', () => {
+    test('preset change should populate UI and compute', () => {
         app.initApp();
+        const changeHandler = mockElements.presetSelect._listeners.change?.[0];
+        expect(changeHandler).toBeDefined();
         mockElements.presetSelect.value = 'ZOOM_8m';
-        mockElements.loadPresetButton.click();
+        changeHandler();
 
-        expect(mockElements.sourceSize.value).toBe('10');
+        // ZOOM_8m source size is 12.0 (see presets.js)
+        expect(mockElements.sourceSize.value).toBe('12');
         expect(mockElements.dOs.value).toBe('8.34');
         expect(mockElements.detectorDistance.value).toBe('8');
         expect(mockElements.dOs.disabled).toBe(true);
@@ -265,24 +274,23 @@ describe('App DOM Tests', () => {
         expect(mockElements.statusResult.textContent.length).toBeGreaterThan(0);
     });
 
-    test('preset load should disable dOs and LSD, reset should re-enable them', () => {
+    test('preset change should disable dOs and LSD', () => {
         app.initApp();
+        const changeHandler = mockElements.presetSelect._listeners.change?.[0];
+        expect(changeHandler).toBeDefined();
         mockElements.presetSelect.value = 'ZOOM_4m';
-        mockElements.loadPresetButton.click();
+        changeHandler();
 
         expect(mockElements.dOs.disabled).toBe(true);
         expect(mockElements.detectorDistance.disabled).toBe(true);
-
-        mockElements.resetButton.click();
-
-        expect(mockElements.dOs.disabled).toBe(false);
-        expect(mockElements.detectorDistance.disabled).toBe(false);
     });
 
-    test('preset should populate all S1-S4 slit controls', () => {
+    test('preset change should populate all S1-S4 slit controls', () => {
         app.initApp();
+        const changeHandler = mockElements.presetSelect._listeners.change?.[0];
+        expect(changeHandler).toBeDefined();
         mockElements.presetSelect.value = 'ZOOM_8m';
-        mockElements.loadPresetButton.click();
+        changeHandler();
 
         // ZOOM_8m should have S1 disabled, S2-S4 enabled
         expect(mockElements.slitEnable0.checked).toBe(false);

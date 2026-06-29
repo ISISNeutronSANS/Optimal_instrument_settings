@@ -37,9 +37,7 @@ function getInputs() {
         detectorDistance: document.getElementById('detectorDistance'),
         slitInputs: document.getElementById('slitInputs'),
         presetSelect: document.getElementById('presetSelect'),
-        loadPresetButton: document.getElementById('loadPresetButton'),
         optimizeButton: document.getElementById('optimizeButton'),
-        resetButton: document.getElementById('resetButton'),
     };
 }
 
@@ -128,8 +126,9 @@ function bindEvents() {
         });
     }
 
-    if (inputs.loadPresetButton) {
-        inputs.loadPresetButton.addEventListener('click', () => {
+    // Auto-load preset when selection changes (no Load button needed)
+    if (inputs.presetSelect) {
+        inputs.presetSelect.addEventListener('change', () => {
             const name = inputs.presetSelect.value;
             const preset = loadPreset(name);
             if (preset) {
@@ -152,21 +151,6 @@ function bindEvents() {
     if (inputs.optimizeButton) {
         inputs.optimizeButton.addEventListener('click', () => {
             runOptimization();
-        });
-    }
-
-    if (inputs.resetButton) {
-        inputs.resetButton.addEventListener('click', () => {
-            if (inputs.dOs) {
-                inputs.dOs.disabled = false;
-                delete inputs.dOs.dataset?.presetControlled;
-            }
-            if (inputs.detectorDistance) {
-                inputs.detectorDistance.disabled = false;
-                delete inputs.detectorDistance.dataset?.presetControlled;
-            }
-            loadConfigIntoUI(DEFAULT_CONFIG);
-            updateComputation();
         });
     }
 }
@@ -241,7 +225,9 @@ export function updateComputation() {
     lastEvaluation = evaluation;
 
     // Render results
-    if (results.umbra) results.umbra.textContent = umbraRes.umbra.toFixed(4);
+    if (results.umbra) {
+        results.umbra.textContent = umbraRes.umbra ? umbraRes.umbra.toFixed(4) : 'N/A';
+    }
     if (results.penumbra) results.penumbra.textContent = penumbraRes.penumbra.toFixed(4);
     if (results.totalWidth) results.totalWidth.textContent = beamWidthRes.totalWidth.toFixed(4);
     if (results.angularWidth) results.angularWidth.textContent = angularRes.angularWidthMrad.toFixed(4);
