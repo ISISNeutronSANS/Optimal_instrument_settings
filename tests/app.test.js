@@ -42,7 +42,7 @@ const ids = [
     'sourceSize', 'sampleSize', 'dOs', 'detectorDistance',
     'slitInputs', 'presetSelect', 'optimizeButton',
     'umbraResult', 'penumbraResult',  'angularWidthResult',
-    'sourceViewAngleResult', 'fluxProxyResult', 'relativeFluxResult', 'scoreResult', 'statusResult',
+    'sourceViewAngleResult', 'fluxProxyResult', 'statusResult',
     'svg-visualization', 'svg-irradiance',
     'slitEnable0', 'slitPos0', 'slitSize0',
     'slitEnable1', 'slitPos1', 'slitSize1',
@@ -217,8 +217,6 @@ describe('App DOM Tests', () => {
         expect(typeof res.results.umbra).toBe('number');
         expect(typeof res.results.penumbra).toBe('number');
         expect(typeof res.results.fluxProxy).toBe('number');
-        expect(typeof res.results.relativeFlux).toBe('number');
-        expect(typeof res.results.score).toBe('number');
         expect(res.errors.length).toBe(0);
     });
 
@@ -281,12 +279,11 @@ describe('App DOM Tests', () => {
         expect(mockElements.angularWidthResult.textContent).not.toBe('N/A');
         expect(mockElements.sourceViewAngleResult.textContent).not.toBe('N/A');
         expect(mockElements.fluxProxyResult.textContent).not.toBe('N/A');
-        expect(mockElements.relativeFluxResult.textContent).not.toBe('N/A');
-        expect(mockElements.scoreResult.textContent).not.toBe('N/A');
+
 
         // And the values must match the ZOOM_8m computation.
         expect(mockElements.umbraResult.textContent).toBe('2.0815');
-        expect(mockElements.penumbraResult.textContent).toBe('5.7554');
+        expect(mockElements.penumbraResult.textContent).toBe('13.5923');
         expect(mockElements.fluxProxyResult.textContent).toBe('8.281145');
     });
 

@@ -1,9 +1,9 @@
 /** 
  * @file flux.test.js
- * Unit tests for Flux Proxy and Relative Flux calculation (from 03_flux_and_phase_space.md).
+ * Unit tests for Flux Proxy calculation (from 03_flux_and_phase_space.md).
  */
 
-import { calculateFluxProxy, calculateRelativeFlux } from '../js/flux.js';
+import { calculateFluxProxy } from '../js/flux.js';
 
 describe('Flux Module Tests', () => {
     const baseParams = {
@@ -29,18 +29,9 @@ describe('Flux Module Tests', () => {
         expect(fluxFar).toBeCloseTo(fluxClose / 400, 6);
     });
 
-    test('should return a relative flux of 1.0 when sample aperture equals source aperture', () => {
-        const unconstrained = { sourceSize: 10.0, sampleSize: 10.0, dOs: 7.0 };
-        const result = calculateRelativeFlux(unconstrained);
-        expect(result).toBeCloseTo(1.0, 6);
     });
 
-    test('should return lower relative flux when sample aperture is smaller than source', () => {
-        const constrained = { sourceSize: 10.0, sampleSize: 2.0, dOs: 7.0 };
-        const result = calculateRelativeFlux(constrained);
-        expect(result).toBeCloseTo(0.04, 6);
-        expect(result).toBeLessThan(1.0);
-    });
+
 
     test('should be stable for very small apertures', () => {
         const tiny = { sourceSize: 0.001, sampleSize: 0.0005, dOs: 7.0 };
@@ -54,15 +45,3 @@ describe('Flux Module Tests', () => {
         expect(() => calculateFluxProxy({ sourceSize: -1, sampleSize: 5, dOs: 7 })).toThrow(RangeError);
     });
 
-    test('calculateRelativeFlux should throw for invalid inputs', () => {
-        expect(() => calculateRelativeFlux(null)).toThrow(Error);
-    });
-
-    test('calculateRelativeFlux should handle zero reference flux gracefully', () => {
-        // reference flux is zero when sourceSize is zero, but that's invalid input.
-        // Instead test via explicit reference with tiny values that are technically positive
-        const params = { sourceSize: 1e-9, sampleSize: 1e-9, dOs: 1e-9 };
-        const res = calculateRelativeFlux(params);
-        expect(Number.isFinite(res)).toBe(true);
-    });
-});

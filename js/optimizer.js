@@ -5,7 +5,7 @@
  */
 
 import { calculateFluxProxy } from './flux.js';
-import { calculateUmbra, calculatePenumbra, calculateDetectorBeamWidth, calculateIdealSlitSize } from './optics.js';
+import { calculateUmbra, calculatePenumbra,  calculateIdealSlitSize } from './optics.js';
 
 // Threshold for umbra being considered "near zero" (in mm)
 const OPTIMAL_UMBRA_THRESHOLD = 0.01;
@@ -13,7 +13,7 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.01;
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
  * @param {object} config - The full instrument configuration (sourceSize, sampleSize, dOs, detectorDistance, slits).
- * @returns {{flux: number, umbra: number, penumbra: number, score: number, optimalStatus: string}} A score object.
+ * @returns {{flux: number, umbra: number, penumbra: number, optimalStatus: string}} A score object.
  */
 export function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
@@ -26,8 +26,6 @@ export function evaluateConfiguration(config) {
     // 3. Score: flux penalized by umbra deviation from zero.
     // When umbra is near zero, score ≈ fluxProxy. When umbra is large, score is reduced.
     const umbraAbs = Math.abs(umbra || 0);
-    const score = fluxProxy / (1 + umbraAbs);
-
     let optimalStatus;
     if (umbraAbs <= OPTIMAL_UMBRA_THRESHOLD) {
         optimalStatus = `Optimal condition met: Umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
@@ -39,7 +37,6 @@ export function evaluateConfiguration(config) {
         flux: fluxProxy,
         umbra: umbraAbs,
         penumbra: penumbra || NaN,
-        score,
         optimalStatus
     };
 }
@@ -48,7 +45,7 @@ export function evaluateConfiguration(config) {
  * If not already optimal (umbra > threshold), calculates slit settings that enforce umbra ≈ 0.
  * Uses focus condition: all upstream slits should follow a converging cone to detector.
  * @param {object} initialConfig - The starting configuration.
- * @returns {{slitSettings: Array<{size: number, position: number}>, score: number, statusFeedback: string}} Optimal results object.
+ * @returns {{slitSettings: Array<{size: number, position: number}>, statusFeedback: string}} Optimal results object.
  */
 export function findOptimalSlits(initialConfig) {
     const initialEvaluation = evaluateConfiguration(initialConfig);
@@ -57,7 +54,6 @@ export function findOptimalSlits(initialConfig) {
         // Already Optimal Check
         return {
             slitSettings: initialConfig.slits?.filter(s => s.enabled).map(s => ({ id: s.id, size: s.size, position: s.position })) || [],
-            score: initialEvaluation.score,
             statusFeedback: `PASS: The current configuration is already near optimal (Umbra: ${initialEvaluation.umbra.toFixed(4)} mm).`
         };
     }
@@ -99,7 +95,6 @@ export function findOptimalSlits(initialConfig) {
 
     return {
         slitSettings: hypotheticalOptimalSlitSettings,
-        score: Math.max(initialEvaluation.score, idealEvaluation.score),
         statusFeedback: `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large. Recommend updating slit parameters to enforce umbra ≈ 0 (e.g. size ${sizeStr} at ${posStr}).`
     };
 }

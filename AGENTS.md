@@ -200,7 +200,6 @@ Functions:
 ```javascript
 calculateUmbra()
 calculatePenumbra()
-calculateDetectorBeamWidth()
 ```
 
 Return:
@@ -262,7 +261,6 @@ Functions:
 
 ```javascript
 calculateFluxProxy()
-calculateRelativeFlux()
 ```
 
 Requirements:
@@ -320,8 +318,7 @@ Output:
   slitSettings,
   flux,
   umbra,
-  penumbra,
-  score
+  penumbra
 }
 ```
 
@@ -511,7 +508,6 @@ Detector Beam Width
 Angular Width
 Source View Angle
 Flux Proxy
-Relative Flux
 ```
 
 Highlight invalid states.

@@ -5,9 +5,9 @@
  */
 
 import { validateConfiguration } from './validation.js';
-import { calculateFluxProxy, calculateRelativeFlux } from './flux.js';
+import { calculateFluxProxy } from './flux.js';
 import { evaluateConfiguration, findOptimalSlits } from './optimizer.js';
-import { calculateUmbra, calculatePenumbra, calculateDetectorBeamWidth, calculateSourceView, calculateAngularBeamWidth } from './optics.js';
+import { calculateUmbra, calculatePenumbra,  calculateSourceView, calculateAngularBeamWidth } from './optics.js';
 import { presetToConfig } from './presets.js';
 import { ZOOM_PRESETS, loadPreset, listPresets } from './presets.js';
 import { computeRayDiagram, computeIrradianceProfile } from './visualization.js';
@@ -49,8 +49,6 @@ function getResultElements() {
         angularWidth: document.getElementById('angularWidthResult'),
         sourceViewAngle: document.getElementById('sourceViewAngleResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
-        relativeFlux: document.getElementById('relativeFluxResult'),
-        score: document.getElementById('scoreResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
         svgIrradiance: document.getElementById('svg-irradiance'),
@@ -225,11 +223,9 @@ export function updateComputation() {
     // Compute optics
     let umbraRes = calculateUmbra(currentConfig);
     let penumbraRes = calculatePenumbra(currentConfig);
-    let beamWidthRes = calculateDetectorBeamWidth(currentConfig);
     let sourceViewRes = calculateSourceView(currentConfig);
     let angularRes = calculateAngularBeamWidth(currentConfig);
     let fluxProxyValue = calculateFluxProxy(currentConfig);
-    let relativeFluxValue = calculateRelativeFlux(currentConfig);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
 
@@ -244,8 +240,6 @@ export function updateComputation() {
     if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
     if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
-    if (results.relativeFlux && relativeFluxValue) results.relativeFlux.textContent = safeToText(relativeFluxValue);
-    if (results.score && evaluation) results.score.textContent = safeToText(evaluation.score, 6);
     if (results.status) {
         results.status.textContent = evaluation.optimalStatus;
         results.status.className = 'result-value ' + (evaluation.umbra <= 0.01 ? 'optimal' : 'suboptimal');
@@ -274,7 +268,7 @@ function runOptimization() {
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'relativeFlux', 'score', 'status'];
+    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
@@ -534,11 +528,9 @@ export function runFullComputation(config) {
     }
     const umbraRes = calculateUmbra(config);
     const penumbraRes = calculatePenumbra(config);
-    const beamWidthRes = calculateDetectorBeamWidth(config);
     const sourceViewRes = calculateSourceView(config);
     const angularRes = calculateAngularBeamWidth(config);
     const fluxProxy = calculateFluxProxy(config);
-    const relativeFlux = calculateRelativeFlux(config);
     const evaluation = evaluateConfiguration(config);
     const optimized = findOptimalSlits(config);
 
@@ -550,8 +542,6 @@ export function runFullComputation(config) {
             angularWidthMrad: angularRes.angularWidthMrad,
             sourceViewDeg: sourceViewRes.viewAngleDeg,
             fluxProxy,
-            relativeFlux,
-            score: evaluation.score,
             optimalStatus: evaluation.optimalStatus,
             optimizedSlits: optimized.slitSettings,
             optimizedStatus: optimized.statusFeedback
