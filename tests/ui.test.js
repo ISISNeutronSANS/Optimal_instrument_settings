@@ -59,7 +59,6 @@ describe('UI Integration Tests', () => {
         expect(result.valid).toBe(true);
         expect(result.results).not.toBeNull();
         expect(result.results.fluxProxy).toBeGreaterThan(0);
-        expect(result.results.relativeFlux).toBeGreaterThan(0);
         expect(result.results.umbra).toBeGreaterThanOrEqual(0);
         expect(result.errors).toHaveLength(0);
     });
@@ -70,7 +69,6 @@ describe('UI Integration Tests', () => {
         expect(result.valid).toBe(true);
         expect(result.results).not.toBeNull();
         expect(result.results.fluxProxy).toBeGreaterThan(0);
-        expect(result.results.relativeFlux).toBeGreaterThan(0);
         expect(result.results.umbra).toBeGreaterThanOrEqual(0);
         expect(result.errors).toHaveLength(0);
     });
@@ -81,7 +79,6 @@ describe('UI Integration Tests', () => {
         expect(result.valid).toBe(true);
         expect(result.results).not.toBeNull();
         expect(result.results.fluxProxy).toBeGreaterThan(0);
-        expect(result.results.relativeFlux).toBeGreaterThan(0);
         expect(result.results.umbra).toBeGreaterThanOrEqual(0);
         expect(result.errors).toHaveLength(0);
     });

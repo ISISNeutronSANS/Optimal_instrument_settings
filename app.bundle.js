@@ -166,7 +166,7 @@ function radToMrad(rad) {
 /** 
  * @module flux
  * Implements phase-space scaling and count rate calculations for SANS.
- * Contains: calculateFluxProxy(), calculateRelativeFlux()
+ * Contains: calculateFluxProxy()
  */
 
 
@@ -194,38 +194,6 @@ function calculateFluxProxy(params) {
     return (RO * RO * RS * RS) / (dOs * dOs);
 }
 
-/**
- * Calculates the relative flux by comparing current settings to an optimal reference state.
- * The "optimal" reference is the same geometry but with sample aperture removed
- * as a constraint (i.e., using only the source and slits). In practice, we normalize
- * against a reference configuration. Here we compute ratio of current flux proxy
- * to reference flux proxy.
- * @param {object} params
- * @param {number} params.sourceSize - SO in mm
- * @param {number} params.sampleSize - SS in mm
- * @param {number} params.dOs - source→sample in meters
- * @param {object} [params.reference] - Optional reference {sourceSize, sampleSize, dOs}
- * @returns {number} A unitless ratio (0-1+) indicating relative flux.
- */
-function calculateRelativeFlux(params) {
-    if (!params || typeof params.sourceSize !== 'number' || typeof params.sampleSize !== 'number' || typeof params.dOs !== 'number') {
-        throw new Error('Invalid input parameters');
-    }
-    const currentFlux = calculateFluxProxy(params);
-    // Reference: same source size and dOs, but with sampleSize = sourceSize (no additional clipping)
-    // This gives the maximum possible flux for that source and collimation.
-    const reference = params.reference || {
-        sourceSize: params.sourceSize,
-        sampleSize: params.sourceSize, // unconstrained sample
-        dOs: params.dOs
-    };
-    const refFlux = calculateFluxProxy(reference);
-    if (almostEqual(refFlux, 0)) {
-        return 0;
-    }
-    return refFlux/currentFlux ;
-}
-
 // END module: flux.js
 
 // ============================================================
@@ -234,7 +202,7 @@ function calculateRelativeFlux(params) {
 /** 
  * @module optics
  * Core calculations for umbra and penumbra based on geometric principles.
- * Contains: calculateUmbra(), calculatePenumbra(), calculateDetectorBeamWidth(),
+ * Contains: calculateUmbra(), calculatePenumbra(), 
  *          calculateSourceView(), calculateAngularBeamWidth(), calculateIdealSlitSize()
  */
 
@@ -335,6 +303,7 @@ function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistance }) {
     const penumbraRadius = RO / d_convergence * (detectorDistance + dOs - d_convergence);
     return { penumbra: penumbraRadius };
 }
+
 
 
 /**
@@ -627,7 +596,7 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.01;
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
  * @param {object} config - The full instrument configuration (sourceSize, sampleSize, dOs, detectorDistance, slits).
- * @returns {{flux: number, umbra: number, penumbra: number, score: number, optimalStatus: string}} A score object.
+ * @returns {{flux: number, umbra: number, penumbra: number, optimalStatus: string}} A score object.
  */
 function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
@@ -640,8 +609,6 @@ function evaluateConfiguration(config) {
     // 3. Score: flux penalized by umbra deviation from zero.
     // When umbra is near zero, score ≈ fluxProxy. When umbra is large, score is reduced.
     const umbraAbs = Math.abs(umbra || 0);
-    const score = fluxProxy / (1 + umbraAbs);
-
     let optimalStatus;
     if (umbraAbs <= OPTIMAL_UMBRA_THRESHOLD) {
         optimalStatus = `Optimal condition met: Umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
@@ -653,7 +620,6 @@ function evaluateConfiguration(config) {
         flux: fluxProxy,
         umbra: umbraAbs,
         penumbra: penumbra || NaN,
-        score,
         optimalStatus
     };
 }
@@ -662,7 +628,7 @@ function evaluateConfiguration(config) {
  * If not already optimal (umbra > threshold), calculates slit settings that enforce umbra ≈ 0.
  * Uses focus condition: all upstream slits should follow a converging cone to detector.
  * @param {object} initialConfig - The starting configuration.
- * @returns {{slitSettings: Array<{size: number, position: number}>, score: number, statusFeedback: string}} Optimal results object.
+ * @returns {{slitSettings: Array<{size: number, position: number}>, statusFeedback: string}} Optimal results object.
  */
 function findOptimalSlits(initialConfig) {
     const initialEvaluation = evaluateConfiguration(initialConfig);
@@ -671,7 +637,6 @@ function findOptimalSlits(initialConfig) {
         // Already Optimal Check
         return {
             slitSettings: initialConfig.slits?.filter(s => s.enabled).map(s => ({ id: s.id, size: s.size, position: s.position })) || [],
-            score: initialEvaluation.score,
             statusFeedback: `PASS: The current configuration is already near optimal (Umbra: ${initialEvaluation.umbra.toFixed(4)} mm).`
         };
     }
@@ -713,7 +678,6 @@ function findOptimalSlits(initialConfig) {
 
     return {
         slitSettings: hypotheticalOptimalSlitSettings,
-        score: Math.max(initialEvaluation.score, idealEvaluation.score),
         statusFeedback: `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large. Recommend updating slit parameters to enforce umbra ≈ 0 (e.g. size ${sizeStr} at ${posStr}).`
     };
 }
@@ -981,8 +945,6 @@ function getResultElements() {
         angularWidth: document.getElementById('angularWidthResult'),
         sourceViewAngle: document.getElementById('sourceViewAngleResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
-        relativeFlux: document.getElementById('relativeFluxResult'),
-        score: document.getElementById('scoreResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
         svgIrradiance: document.getElementById('svg-irradiance'),
@@ -1157,11 +1119,9 @@ function updateComputation() {
     // Compute optics
     let umbraRes = calculateUmbra(currentConfig);
     let penumbraRes = calculatePenumbra(currentConfig);
-    let beamWidthRes = calculateDetectorBeamWidth(currentConfig);
     let sourceViewRes = calculateSourceView(currentConfig);
     let angularRes = calculateAngularBeamWidth(currentConfig);
     let fluxProxyValue = calculateFluxProxy(currentConfig);
-    let relativeFluxValue = calculateRelativeFlux(currentConfig);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
 
@@ -1176,8 +1136,6 @@ function updateComputation() {
     if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
     if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
-    if (results.relativeFlux && relativeFluxValue) results.relativeFlux.textContent = safeToText(relativeFluxValue);
-    if (results.score && evaluation) results.score.textContent = safeToText(evaluation.score, 6);
     if (results.status) {
         results.status.textContent = evaluation.optimalStatus;
         results.status.className = 'result-value ' + (evaluation.umbra <= 0.01 ? 'optimal' : 'suboptimal');
@@ -1206,7 +1164,7 @@ function runOptimization() {
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'relativeFlux', 'score', 'status'];
+    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
@@ -1466,11 +1424,9 @@ function runFullComputation(config) {
     }
     const umbraRes = calculateUmbra(config);
     const penumbraRes = calculatePenumbra(config);
-    const beamWidthRes = calculateDetectorBeamWidth(config);
     const sourceViewRes = calculateSourceView(config);
     const angularRes = calculateAngularBeamWidth(config);
     const fluxProxy = calculateFluxProxy(config);
-    const relativeFlux = calculateRelativeFlux(config);
     const evaluation = evaluateConfiguration(config);
     const optimized = findOptimalSlits(config);
 
@@ -1482,8 +1438,6 @@ function runFullComputation(config) {
             angularWidthMrad: angularRes.angularWidthMrad,
             sourceViewDeg: sourceViewRes.viewAngleDeg,
             fluxProxy,
-            relativeFlux,
-            score: evaluation.score,
             optimalStatus: evaluation.optimalStatus,
             optimizedSlits: optimized.slitSettings,
             optimizedStatus: optimized.statusFeedback

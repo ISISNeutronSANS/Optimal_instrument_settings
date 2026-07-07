@@ -20,7 +20,6 @@ The system operates in a straight-through beam geometry (1D transverse plane). A
 | **Angular Divergence ($\theta$)** | $\theta_i$ | $\frac{(SO-S_i)/2}{d_{os}-d_{is}}$ (for slit $i$) or derived from general ray propagation equation. | Overall minimum divergence: $\theta_{\min} = \min(\text{all } \theta_i)$. |
 | **Source Angular View** | Source Angle | Based on aperture/slit geometry relative to distances. | Calculated using basic trigonometry based on geometry parameters. |
 | **Flux Proxy (Count Rate)** | $\Phi$ | $\propto B \cdot \frac{R_O^2 R_S^2}{d_{Os}^2}$ (Core: 03\_flux) | $B$: Moderator Brightness ($\text{n}/\text{s} \cdot \text{cm}^{-2} \cdot \text{sr}^{-1}$). $\Phi$ is proportional to the phase space acceptance volume. |
-| **Relative Flux** | $\Phi_{\text{rel}}$ | Ratio of actual calculated flux to an optimal reference state (e.g., maximizing slit size). | Measures efficiency loss due to non-optimal slits/apertures. |
 
 ### III. Optimization Logic & Constraints
 *   **Goal:** Maximize Flux ($\Phi$) while maintaining beam quality and satisfying geometric constraints.

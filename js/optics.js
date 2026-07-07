@@ -1,7 +1,7 @@
 /** 
  * @module optics
  * Core calculations for umbra and penumbra based on geometric principles.
- * Contains: calculateUmbra(), calculatePenumbra(), calculateDetectorBeamWidth(),
+ * Contains: calculateUmbra(), calculatePenumbra(), 
  *          calculateSourceView(), calculateAngularBeamWidth(), calculateIdealSlitSize()
  */
 

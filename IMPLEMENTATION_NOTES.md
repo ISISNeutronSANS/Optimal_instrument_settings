@@ -80,7 +80,7 @@ Distance from S1 to slits/detector follows full layout:
 
 **Required outputs:**
 1. **Beam geometry:** Rfocus, Rpen, Rtotal
-2. **Flux:** relative count rate  
+2. **Flux:**  count rate  
 3. **Derived:** Phase space efficiency, Flux penalty
 
 ---
@@ -103,11 +103,9 @@ Tests needed for:
 
 2. **Unit consistency** - All distances relative to source (z=0), slit sizes and apertures treated consistently as diameters unless converted for radius calculations where RO = SO/2, RS = SS/2.
 
-3. **Relative flux computation** - Normalized against current settings gives meaningful ratios even without absolute calibration constants. Larger slits → larger flux. 
+3. **Deterministic optimizer** - Uses constrained search over slit configurations rather than random search as specified in requirements. Order: S1→S2→S3→S4, always keep downstream constraints looser than upstream to avoid clipping warnings.
 
-4. **Deterministic optimizer** - Uses constrained search over slit configurations rather than random search as specified in requirements. Order: S1→S2→S3→S4, always keep downstream constraints looser than upstream to avoid clipping warnings.
-
-5. **Numerical stability:**
+4. **Numerical stability:**
    ```javascript
    EPS = 1e-12
    almostEqual(a,b) = Math.abs(a-b) < max(EPS*max(|a|,|b|), tolerance)
