@@ -262,8 +262,7 @@ function runOptimization() {
         }
         updateComputation();
     }
-    const results = getResultElements();
-    if (results.status) results.status.textContent = result.statusFeedback;
+
 }
 
 function clearOutput() {
