@@ -13,13 +13,12 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.01;
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
  * @param {object} config - The full instrument configuration (sourceSize, sampleSize, dOs, detectorDistance, slits).
- * @returns {{flux: number, umbra: number, penumbra: number, totalWidth: number, score: number, optimalStatus: string}} A score object.
+ * @returns {{flux: number, umbra: number, penumbra: number, score: number, optimalStatus: string}} A score object.
  */
 export function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
     const { umbra } = calculateUmbra(config);
     const { penumbra } = calculatePenumbra(config);
-    const { totalWidth } = calculateDetectorBeamWidth(config);
 
     // 2. Evaluate flux (Optimization Target 1)
     const fluxProxy = calculateFluxProxy(config);
@@ -40,7 +39,6 @@ export function evaluateConfiguration(config) {
         flux: fluxProxy,
         umbra: umbraAbs,
         penumbra: penumbra || NaN,
-        totalWidth: totalWidth || NaN,
         score,
         optimalStatus
     };
