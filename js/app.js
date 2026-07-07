@@ -46,7 +46,6 @@ function getResultElements() {
     return {
         umbra: document.getElementById('umbraResult'),
         penumbra: document.getElementById('penumbraResult'),
-        totalWidth: document.getElementById('totalWidthResult'),
         angularWidth: document.getElementById('angularWidthResult'),
         sourceViewAngle: document.getElementById('sourceViewAngleResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
@@ -242,7 +241,6 @@ export function updateComputation() {
     if (results.penumbra && penumbraRes) {
         results.penumbra.textContent = safeToText(penumbraRes.penumbra);
     }
-    if (results.totalWidth && beamWidthRes) results.totalWidth.textContent = safeToText(beamWidthRes.totalWidth);
     if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
     if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
@@ -276,7 +274,7 @@ function runOptimization() {
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'totalWidth', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'relativeFlux', 'score', 'status'];
+    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'relativeFlux', 'score', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
@@ -549,7 +547,6 @@ export function runFullComputation(config) {
         results: {
             umbra: umbraRes.umbra,
             penumbra: penumbraRes.penumbra,
-            totalWidth: beamWidthRes.totalWidth,
             angularWidthMrad: angularRes.angularWidthMrad,
             sourceViewDeg: sourceViewRes.viewAngleDeg,
             fluxProxy,

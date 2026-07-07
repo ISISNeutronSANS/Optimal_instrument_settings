@@ -208,8 +208,7 @@ Return:
 ```javascript
 {
   umbra,
-  penumbra,
-  totalWidth
+  penumbra
 }
 ```
 

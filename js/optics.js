@@ -98,37 +98,13 @@ export function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistanc
     // So the ratio LSD/dOs is unitless, and result stays in mm. That makes sense.
 
     const RO = sourceSize / 2;
-    const penumbraRadius = detectorDistance * (RO / dOs);
+    const RS = sampleSize / 2;
+    const d_convergence = RO * dOs / (RS + RO);
+    const penumbraRadius = RO / d_convergence * (detectorDistance + dOs - d_convergence);
     return { penumbra: penumbraRadius };
 }
 
-/**
- * Calculates the total beam width at the detector.
- * Formula from docs: R_total = abs(RS - LSD * ((RO + RS) / dOs))
- * where RO = SO/2, RS = SS/2 in mm. LSD and dOs in meters.
- * Result in mm.
- *
- * @param {Object} params
- * @param {number} params.sourceSize - SO in mm
- * @param {number} params.sampleSize - SS in mm
- * @param {number} params.dOs - source→sample in meters
- * @param {number} params.detectorDistance - LSD in meters
- * @returns {{totalWidth: number}} Total beam radius in mm
- */
-export function calculateDetectorBeamWidth({ sourceSize, sampleSize, dOs, detectorDistance }) {
-    if ([sourceSize, sampleSize, dOs, detectorDistance].some(v => typeof v !== 'number' || Number.isNaN(v))) {
-        throw new Error('Invalid aperture parameters');
-    }
-    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0 || detectorDistance <= 0) {
-        throw new RangeError('Sizes and distances must be positive');
-    }
 
-    const RO = sourceSize / 2;
-    const RS = sampleSize / 2;
-    // Again, treat LSD/dOs as dimensionless ratio. Result in mm.
-    const totalRadius = Math.abs(RS - detectorDistance * ((RO + RS) / dOs));
-    return { totalWidth: totalRadius };
-}
 
 /**
  * Calculates the source view angle (full angle) from the sample position.

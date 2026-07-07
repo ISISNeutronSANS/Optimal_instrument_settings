@@ -41,7 +41,7 @@ const mockElements = {};
 const ids = [
     'sourceSize', 'sampleSize', 'dOs', 'detectorDistance',
     'slitInputs', 'presetSelect', 'optimizeButton',
-    'umbraResult', 'penumbraResult', 'totalWidthResult', 'angularWidthResult',
+    'umbraResult', 'penumbraResult',  'angularWidthResult',
     'sourceViewAngleResult', 'fluxProxyResult', 'relativeFluxResult', 'scoreResult', 'statusResult',
     'svg-visualization', 'svg-irradiance',
     'slitEnable0', 'slitPos0', 'slitSize0',
@@ -216,7 +216,6 @@ describe('App DOM Tests', () => {
         expect(res.results).not.toBeNull();
         expect(typeof res.results.umbra).toBe('number');
         expect(typeof res.results.penumbra).toBe('number');
-        expect(typeof res.results.totalWidth).toBe('number');
         expect(typeof res.results.fluxProxy).toBe('number');
         expect(typeof res.results.relativeFlux).toBe('number');
         expect(typeof res.results.score).toBe('number');
@@ -279,7 +278,6 @@ describe('App DOM Tests', () => {
         // Results panel must be updated with computed preset values, not 'N/A'.
         expect(mockElements.umbraResult.textContent).not.toBe('N/A');
         expect(mockElements.penumbraResult.textContent).not.toBe('N/A');
-        expect(mockElements.totalWidthResult.textContent).not.toBe('N/A');
         expect(mockElements.angularWidthResult.textContent).not.toBe('N/A');
         expect(mockElements.sourceViewAngleResult.textContent).not.toBe('N/A');
         expect(mockElements.fluxProxyResult.textContent).not.toBe('N/A');

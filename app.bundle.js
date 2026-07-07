@@ -223,7 +223,7 @@ function calculateRelativeFlux(params) {
     if (almostEqual(refFlux, 0)) {
         return 0;
     }
-    return currentFlux / refFlux;
+    return refFlux/currentFlux ;
 }
 
 // END module: flux.js
@@ -330,37 +330,12 @@ function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistance }) {
     // So the ratio LSD/dOs is unitless, and result stays in mm. That makes sense.
 
     const RO = sourceSize / 2;
-    const penumbraRadius = detectorDistance * (RO / dOs);
+    const RS = sampleSize / 2;
+    const d_convergence = RO * dOs / (RS + RO);
+    const penumbraRadius = RO / d_convergence * (detectorDistance + dOs - d_convergence);
     return { penumbra: penumbraRadius };
 }
 
-/**
- * Calculates the total beam width at the detector.
- * Formula from docs: R_total = abs(RS - LSD * ((RO + RS) / dOs))
- * where RO = SO/2, RS = SS/2 in mm. LSD and dOs in meters.
- * Result in mm.
- *
- * @param {Object} params
- * @param {number} params.sourceSize - SO in mm
- * @param {number} params.sampleSize - SS in mm
- * @param {number} params.dOs - source→sample in meters
- * @param {number} params.detectorDistance - LSD in meters
- * @returns {{totalWidth: number}} Total beam radius in mm
- */
-function calculateDetectorBeamWidth({ sourceSize, sampleSize, dOs, detectorDistance }) {
-    if ([sourceSize, sampleSize, dOs, detectorDistance].some(v => typeof v !== 'number' || Number.isNaN(v))) {
-        throw new Error('Invalid aperture parameters');
-    }
-    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0 || detectorDistance <= 0) {
-        throw new RangeError('Sizes and distances must be positive');
-    }
-
-    const RO = sourceSize / 2;
-    const RS = sampleSize / 2;
-    // Again, treat LSD/dOs as dimensionless ratio. Result in mm.
-    const totalRadius = Math.abs(RS - detectorDistance * ((RO + RS) / dOs));
-    return { totalWidth: totalRadius };
-}
 
 /**
  * Calculates the source view angle (full angle) from the sample position.
@@ -652,13 +627,12 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.01;
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
  * @param {object} config - The full instrument configuration (sourceSize, sampleSize, dOs, detectorDistance, slits).
- * @returns {{flux: number, umbra: number, penumbra: number, totalWidth: number, score: number, optimalStatus: string}} A score object.
+ * @returns {{flux: number, umbra: number, penumbra: number, score: number, optimalStatus: string}} A score object.
  */
 function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
     const { umbra } = calculateUmbra(config);
     const { penumbra } = calculatePenumbra(config);
-    const { totalWidth } = calculateDetectorBeamWidth(config);
 
     // 2. Evaluate flux (Optimization Target 1)
     const fluxProxy = calculateFluxProxy(config);
@@ -679,7 +653,6 @@ function evaluateConfiguration(config) {
         flux: fluxProxy,
         umbra: umbraAbs,
         penumbra: penumbra || NaN,
-        totalWidth: totalWidth || NaN,
         score,
         optimalStatus
     };
@@ -1005,7 +978,6 @@ function getResultElements() {
     return {
         umbra: document.getElementById('umbraResult'),
         penumbra: document.getElementById('penumbraResult'),
-        totalWidth: document.getElementById('totalWidthResult'),
         angularWidth: document.getElementById('angularWidthResult'),
         sourceViewAngle: document.getElementById('sourceViewAngleResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
@@ -1201,7 +1173,6 @@ function updateComputation() {
     if (results.penumbra && penumbraRes) {
         results.penumbra.textContent = safeToText(penumbraRes.penumbra);
     }
-    if (results.totalWidth && beamWidthRes) results.totalWidth.textContent = safeToText(beamWidthRes.totalWidth);
     if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
     if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
@@ -1235,7 +1206,7 @@ function runOptimization() {
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'totalWidth', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'relativeFlux', 'score', 'status'];
+    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'relativeFlux', 'score', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
@@ -1508,7 +1479,6 @@ function runFullComputation(config) {
         results: {
             umbra: umbraRes.umbra,
             penumbra: penumbraRes.penumbra,
-            totalWidth: beamWidthRes.totalWidth,
             angularWidthMrad: angularRes.angularWidthMrad,
             sourceViewDeg: sourceViewRes.viewAngleDeg,
             fluxProxy,

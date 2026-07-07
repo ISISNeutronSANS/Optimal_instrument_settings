@@ -39,11 +39,7 @@ describe('Optics Module Tests', () => {
         expect(Number.isFinite(umbra)).toBe(true);
     });
 
-    test('should correctly calculate the total beam width incorporating sample aperture limits', () => {
-        const { totalWidth } = calculateDetectorBeamWidth(zoom8mParams);
-        expect(totalWidth).toBeCloseTo(Math.abs(2.5 - 8.0 * ((5.0 + 2.5) / 8.34)), 3);
-        expect(totalWidth).toBeGreaterThan(0);
-    });
+
 
     test('should calculate source view angle in degrees', () => {
         const res = calculateSourceView(zoom8mParams);
