@@ -8,7 +8,7 @@ import { calculateFluxProxy } from './flux.js';
 import { calculateUmbra, calculatePenumbra,  calculateIdealSlitSize } from './optics.js';
 
 // Threshold for umbra being considered "near zero" (in mm)
-const OPTIMAL_UMBRA_THRESHOLD = 0.01;
+const OPTIMAL_UMBRA_THRESHOLD = 0.5;
 
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
@@ -95,7 +95,7 @@ export function findOptimalSlits(initialConfig) {
 
     return {
         slitSettings: hypotheticalOptimalSlitSettings,
-        statusFeedback: `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large. Recommend updating slit parameters to enforce umbra ≈ 0 (e.g. size ${sizeStr} at ${posStr}).`
+        statusFeedback: `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large. Recommend updating slit parameters to achieve umbra ≈ 0.`
     };
 }
 
