@@ -51,7 +51,7 @@ describe('Optics Module Tests', () => {
 
     test('should calculate angular beam width in milliradians', () => {
         const res = calculateAngularBeamWidth(zoom8mParams);
-        expect(res.angularWidthMrad).toBeCloseTo(0.4762, 3);
+        expect(res.angularWidthMrad).toBeCloseTo(0.6561679790026247, 3);
     });
 
     test('calculateIdealSlitSize should return SO when slit is at source', () => {

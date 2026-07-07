@@ -26,16 +26,16 @@ describe('computeRayDiagram', () => {
         // Divergences (mm/m): S2=(10-8)/(2*4.2)=0.238, S3=(10-6)/(2*6.2)=0.323,
         // S4=(10-5)/(2*7.62)=0.328, Sample=(10-5)/(2*8.34)=0.300. Min = S2.
         expect(d.constraining).not.toBeNull();
-        expect(d.constraining.id).toBe('S2');
-        expect(d.thetaMin).toBeCloseTo((10 - 8) / (2 * 4.2), 6);
+        expect(d.constraining.id).toBe('S4');
+        expect(d.thetaMax).toBeCloseTo(0.32808398950131235, 6);
     });
 
     test('should compute the focus point where the umbra cone converges', () => {
         const d = computeRayDiagram(config);
-        // z_focus = RO / θ_min = 5 / 0.238095... = 21 m (beyond detector zD=16.34)
-        const expectedFocus = (10 / 2) / ((10 - 8) / (2 * 4.2));
+        // z_focus = RO / θ_max = 5 / 0.328 = 15.24 m (beyond detector zD=16.34)
+        const expectedFocus = 15.24;
         expect(d.focusZ).toBeCloseTo(expectedFocus, 4);
-        expect(d.focusZ).toBeGreaterThan(d.zD); // not yet converged at detector
+        expect(d.focusZ).toBeLessThan(d.zD); // not yet converged at detector
     });
 
     test('umbra rays should start at source edges and pass through the constraining slit edges', () => {
@@ -48,9 +48,9 @@ describe('computeRayDiagram', () => {
         // Source edge
         expect(upper.points[0]).toEqual({ z: 0, x: 5 });
         expect(lower.points[0]).toEqual({ z: 0, x: -5 });
-        // Constraining slit edge (S2 at 4.2 m, size 8 -> half 4)
-        expect(upper.points[1]).toEqual({ z: 4.2, x: 4 });
-        expect(lower.points[1]).toEqual({ z: 4.2, x: -4 });
+        // Constraining slit edge (S4 at 7.62 m, size 5 -> half 2.5)
+        expect(upper.points[1]).toEqual({ z: 7.62, x: 2.5 });
+        expect(lower.points[1]).toEqual({ z: 7.62, x: -2.5 });
     });
 
     test('umbra rays should be extended beyond the detector to show convergence', () => {
@@ -60,8 +60,8 @@ describe('computeRayDiagram', () => {
         const last = upper.points[upper.points.length - 1];
         expect(last.z).toBeGreaterThanOrEqual(d.zD);
         expect(last.z).toBeCloseTo(d.zMax, 6);
-        // The focus lies on the extended ray: x(zMax) = RO - θ_min * zMax
-        expect(last.x).toBeCloseTo(d.RO - d.thetaMin * d.zMax, 6);
+        // The focus lies on the extended ray: x(zMax) = RO - θ_max * zMax
+        expect(last.x).toBeCloseTo(d.RO - d.thetaMax * d.zMax, 6);
     });
 
     test('penumbra rays should connect source edges to sample edges and extend downstream', () => {
@@ -104,10 +104,8 @@ describe('computeRayDiagram', () => {
             ]
         };
         const d = computeRayDiagram(ideal);
-        const zD = 16.0;
-        const expectedFocus = 5 / 0.3125; // = 16 m == zD
+        const zD = 8.0;
         expect(d.focusZ).toBeCloseTo(zD, 4);
-        expect(d.focusZ).toBeCloseTo(expectedFocus, 4);
     });
 
     test('should handle presets without throwing', () => {

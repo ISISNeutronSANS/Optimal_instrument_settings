@@ -53,14 +53,14 @@ export function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detect
         return (sourceSize - c.size) / (2 * c.position); // mm/m
     });
 
-    const θ_min = Math.min(...divergences);
+    const θ_max = Math.max(...divergences);
 
     // Umbra at detector (zD = dOs + LSD)
     // x(z) = SO/2 - θ*z. At z = dOs + LSD:
-    // R_umbra = |SO/2 - θ_min * (dOs + detectorDistance)|
-    // θ_min in mm/m, zD in m, result in mm.
+    // R_umbra = |SO/2 - θ_max * (dOs + detectorDistance)|
+    // θ_max in mm/m, zD in m, result in mm.
     const zD = dOs + detectorDistance;
-    const umbraRadius = Math.abs(sourceSize / 2 - θ_min * zD);
+    const umbraRadius = Math.abs(sourceSize / 2 - θ_max * zD);
 
     return { umbra: umbraRadius };
 }
@@ -134,7 +134,7 @@ export function calculateSourceView({ sourceSize, dOs }) {
 
 /**
  * Calculates the angular beam width (full angle) at the detector.
- * Based on θ_min divergence.
+ * Based on θ_max divergence.
  * Result in radians.
  * @param {Object} params
  * @param {number} params.sourceSize - SO in mm
@@ -167,9 +167,9 @@ export function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits =
         return (sourceSize - c.size) / (2 * c.position); // mm/m
     });
 
-    const θ_min = Math.min(...divergences);
-    // Convert θ_min from mm/m to radian: 1 mm/m = 0.001 rad
-    const θ_rad = θ_min / 1000;
+    const θ_max = Math.max(...divergences);
+    // Convert θ_max from mm/m to radian: 1 mm/m = 0.001 rad
+    const θ_rad = θ_max / 1000;
     const angularWidthRad = 2 * θ_rad;
     return {
         angularWidthRad,
