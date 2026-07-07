@@ -331,8 +331,8 @@ function renderSVGVisualization(config) {
     const umbraUpper = data.umbraRays[0];
     const umbraLower = data.umbraRays[1];
     if (umbraUpper && umbraLower) {
-        const upToDet = umbraUpper.points.slice(0, 2).concat([{ z: data.zD, x: data.RO - data.thetaMin * data.zD }]);
-        const loToDet = umbraLower.points.slice(0, 2).concat([{ z: data.zD, x: -(data.RO - data.thetaMin * data.zD) }]);
+        const upToDet = umbraUpper.points.slice(0, 2).concat([{ z: data.zD, x: data.RO - data.thetaMax * data.zD }]);
+        const loToDet = umbraLower.points.slice(0, 2).concat([{ z: data.zD, x: -(data.RO - data.thetaMax * data.zD) }]);
         const polyPts = upToDet.map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`).concat(
             loToDet.slice().reverse().map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`)
         ).join(' ');

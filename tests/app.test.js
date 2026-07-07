@@ -282,7 +282,7 @@ describe('App DOM Tests', () => {
 
 
         // And the values must match the ZOOM_8m computation.
-        expect(mockElements.umbraResult.textContent).toBe('2.0815');
+        expect(mockElements.umbraResult.textContent).toBe('1.9065');
         expect(mockElements.penumbraResult.textContent).toBe('13.5923');
         expect(mockElements.fluxProxyResult.textContent).toBe('8.281145');
     });
@@ -299,7 +299,7 @@ describe('App DOM Tests', () => {
         const flux4 = mockElements.fluxProxyResult.textContent;
         expect(umbra4).not.toBe('N/A');
         expect(flux4).not.toBe('N/A');
-        expect(umbra4).toBe('0.9300'); // ZOOM_4m umbra
+        expect(umbra4).toBe('0.8986'); // ZOOM_4m umbra
 
         // Now switch to ZOOM_8m — the results must change accordingly.
         mockElements.presetSelect.value = 'ZOOM_8m';
@@ -308,14 +308,14 @@ describe('App DOM Tests', () => {
         const flux8 = mockElements.fluxProxyResult.textContent;
         expect(umbra8).not.toBe(umbra4);
         expect(flux8).not.toBe(flux4);
-        expect(umbra8).toBe('2.0815'); // ZOOM_8m umbra
+        expect(umbra8).toBe('1.9065'); // ZOOM_8m umbra
 
         // And ZOOM_9.6m gives yet another set of values.
         mockElements.presetSelect.value = 'ZOOM_9.6m';
         changeHandler();
         expect(mockElements.umbraResult.textContent).not.toBe(umbra8);
         expect(mockElements.umbraResult.textContent).not.toBe('N/A');
-        expect(mockElements.umbraResult.textContent).toBe('0.7286');
+        expect(mockElements.umbraResult.textContent).toBe('0.8858');
     });
 
     test('preset change should disable dOs and LSD', () => {

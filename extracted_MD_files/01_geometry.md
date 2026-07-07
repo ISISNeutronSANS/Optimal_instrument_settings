@@ -55,13 +55,13 @@ The slits sizes of the slits and the sample aperture SS define effective diverge
 
 Overall divergence:
 
-θ_min = min_i (θᵢ)
+θ_max = max_i (θᵢ)
 
 ---
 
 ## Key Insight
 
 - The source of all radiation is the source slit, the downstream slits and the sample size restrict the angular divergence of the beam
-- Ideally **the source slit and sample aperture define divergence**, that means **θ_min = θ_SS**. Produce warning if violated.
+- Ideally **the source slit and sample aperture define divergence**, that means **θ_max = θ_SS**. Produce warning if violated.
 - For optimal resolution the **focus point is at the detector position**, that means **x(LSD+dOs)=0**. Produce warning if violated.
 - The other slits between source slit and sample slit should have similiar divergence and act as background scrapers.

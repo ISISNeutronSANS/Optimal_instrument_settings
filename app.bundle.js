@@ -253,14 +253,14 @@ function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detectorDista
         return (sourceSize - c.size) / (2 * c.position); // mm/m
     });
 
-    const θ_min = Math.min(...divergences);
+    const θ_max = Math.max(...divergences);
 
     // Umbra at detector (zD = dOs + LSD)
     // x(z) = SO/2 - θ*z. At z = dOs + LSD:
-    // R_umbra = |SO/2 - θ_min * (dOs + detectorDistance)|
-    // θ_min in mm/m, zD in m, result in mm.
+    // R_umbra = |SO/2 - θ_max * (dOs + detectorDistance)|
+    // θ_max in mm/m, zD in m, result in mm.
     const zD = dOs + detectorDistance;
-    const umbraRadius = Math.abs(sourceSize / 2 - θ_min * zD);
+    const umbraRadius = Math.abs(sourceSize / 2 - θ_max * zD);
 
     return { umbra: umbraRadius };
 }
@@ -334,7 +334,7 @@ function calculateSourceView({ sourceSize, dOs }) {
 
 /**
  * Calculates the angular beam width (full angle) at the detector.
- * Based on θ_min divergence.
+ * Based on θ_max divergence.
  * Result in radians.
  * @param {Object} params
  * @param {number} params.sourceSize - SO in mm
@@ -367,9 +367,9 @@ function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits = [] }) 
         return (sourceSize - c.size) / (2 * c.position); // mm/m
     });
 
-    const θ_min = Math.min(...divergences);
-    // Convert θ_min from mm/m to radian: 1 mm/m = 0.001 rad
-    const θ_rad = θ_min / 1000;
+    const θ_max = Math.max(...divergences);
+    // Convert θ_max from mm/m to radian: 1 mm/m = 0.001 rad
+    const θ_rad = θ_max / 1000;
     const angularWidthRad = 2 * θ_rad;
     return {
         angularWidthRad,
@@ -696,9 +696,9 @@ function findOptimalSlits(initialConfig) {
  *   Ray equation:        x(z) = SO/2 - θ·z          (x in mm, z in m)
  *   Divergence of slit i: θ_i = (SO - S_i) / (2 · position_i)   [mm/m]
  *   Effective divergence: θ_min = min_i θ_i
- *   Umbra radius at det:  R_umbra = |SO/2 - θ_min · zD|,  zD = dOs + LSD
+ *   Umbra radius at det:  R_umbra = |SO/2 - θ_max · zD|,  zD = dOs + LSD
  *   Penumbra radius:      R_pen = LSD · (SO/2) / dOs
- *   Focus (convergence):  z_focus = (SO/2) / θ_min
+ *   Focus (convergence):  z_focus = (SO/2) / θ_max
  */
 
 
@@ -721,21 +721,21 @@ function collectConstraints(config) {
 }
 
 /**
- * Computes the effective (minimum) divergence and the constraining aperture.
+ * Computes the effective (maximum) divergence and the constraining aperture.
  * @private
  */
 function effectiveDivergence(config, constraints) {
     const { sourceSize } = config;
-    let thetaMin = Infinity;
+    let thetaMax = 0;
     let constraining = null;
     for (const c of constraints) {
         const theta = safeDivide(sourceSize - c.size, 2 * c.position, Infinity);
-        if (theta < thetaMin) {
-            thetaMin = theta;
+        if (theta > thetaMax) {
+            thetaMax = theta;
             constraining = c;
         }
     }
-    return { thetaMin, constraining };
+    return { thetaMax, constraining };
 }
 
 /**
@@ -755,21 +755,21 @@ function computeRayDiagram(config) {
     const LSD = detectorDistance;         // m
 
     const constraints = collectConstraints(config);
-    const { thetaMin, constraining } = effectiveDivergence(config, constraints);
+    const { thetaMax, constraining } = effectiveDivergence(config, constraints);
 
-    // Focus point where umbra cone converges (x = 0): z_focus = RO / θ_min
+    // Focus point where umbra cone converges (x = 0): z_focus = RO / θ_max
     let focusZ = Infinity;
-    if (Number.isFinite(thetaMin) && thetaMin > EPS) {
-        focusZ = RO / thetaMin; // mm / (mm/m) = m
+    if (Number.isFinite(thetaMax) && thetaMax > EPS) {
+        focusZ = RO / thetaMax; // mm / (mm/m) = m
     }
 
-    // Clamp the displayed focus so the diagram stays readable when θ_min is tiny.
+    // Clamp the displayed focus so the diagram stays readable when θ_max is tiny.
     const focusClamp = Math.min(focusZ, 3 * zD);
     const focusVisible = Number.isFinite(focusClamp) && focusClamp <= 3 * zD;
     const zMax = Math.max(zD, focusVisible ? focusClamp : zD);
 
     // --- Umbra cone rays (source edge -> constraining slit edge -> extended) ---
-    // Upper edge: x(z) = RO - θ_min·z ; Lower edge is the mirror.
+    // Upper edge: x(z) = RO - θ_max·z ; Lower edge is the mirror.
     const umbraRays = [];
     if (constraining) {
         const zc = constraining.position;
@@ -777,12 +777,12 @@ function computeRayDiagram(config) {
         const upperPts = [
             { z: 0, x: RO },
             { z: zc, x: sc },
-            { z: zMax, x: RO - thetaMin * zMax }
+            { z: zMax, x: RO - thetaMax * zMax }
         ];
         const lowerPts = [
             { z: 0, x: -RO },
             { z: zc, x: -sc },
-            { z: zMax, x: -(RO - thetaMin * zMax) }
+            { z: zMax, x: -(RO - thetaMax * zMax) }
         ];
         umbraRays.push({ id: 'umbra-upper', points: upperPts });
         umbraRays.push({ id: 'umbra-lower', points: lowerPts });
@@ -817,7 +817,7 @@ function computeRayDiagram(config) {
     const R_outer = R_umbra + R_pen;
 
     // --- Vertical (x) extent for scaling ---
-    let xMax = Math.max(RO, RS, R_outer, Math.abs(RO - thetaMin * zMax)) * 1.2 + EPS;
+    let xMax = Math.max(RO, RS, R_outer, Math.abs(RO - thetaMax * zMax)) * 1.2 + EPS;
     // Include extended ray excursions so they stay in frame.
     for (const r of [...umbraRays, ...penumbraRays]) {
         for (const p of r.points) {
@@ -827,7 +827,7 @@ function computeRayDiagram(config) {
 
     return {
         RO, RS, zD, LSD, dOs,
-        thetaMin,
+        thetaMax,
         constraining,
         focusZ,
         focusVisible,
@@ -1227,8 +1227,8 @@ function renderSVGVisualization(config) {
     const umbraUpper = data.umbraRays[0];
     const umbraLower = data.umbraRays[1];
     if (umbraUpper && umbraLower) {
-        const upToDet = umbraUpper.points.slice(0, 2).concat([{ z: data.zD, x: data.RO - data.thetaMin * data.zD }]);
-        const loToDet = umbraLower.points.slice(0, 2).concat([{ z: data.zD, x: -(data.RO - data.thetaMin * data.zD) }]);
+        const upToDet = umbraUpper.points.slice(0, 2).concat([{ z: data.zD, x: data.RO - data.thetaMax * data.zD }]);
+        const loToDet = umbraLower.points.slice(0, 2).concat([{ z: data.zD, x: -(data.RO - data.thetaMax * data.zD) }]);
         const polyPts = upToDet.map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`).concat(
             loToDet.slice().reverse().map(p => `${toSvgX(p.z)},${toSvgY(p.x)}`)
         ).join(' ');
