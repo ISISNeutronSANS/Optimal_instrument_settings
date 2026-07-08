@@ -203,7 +203,7 @@ function calculateFluxProxy(params) {
  * @module optics
  * Core calculations for umbra and penumbra based on geometric principles.
  * Contains: calculateUmbra(), calculatePenumbra(), 
- *          calculateSourceView(), calculateAngularBeamWidth(), calculateIdealSlitSize()
+ *          calculateBeamWidth(), calculateAngularSourceWidth(), calculateIdealSlitSize()
  */
 
 
@@ -238,31 +238,42 @@ function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detectorDista
         for (const s of slits) {
             if (s.enabled && typeof s.size === 'number' && typeof s.position === 'number' &&
                 s.size > 0 && s.position > 0) {
-                constraints.push({ size: s.size, position: s.position });
+                constraints.push({ id: s.id, size: s.size, position: s.position });
             }
         }
     }
     // Sample aperture is always the last constraint, at distance dOs from source
-    constraints.push({ size: sampleSize, position: dOs });
+    constraints.push({ id: 'sample', size: sampleSize, position: dOs });
 
     // Calculate divergence for each constraint: θ_i = (SO/2 - S_i/2) / position_i
     // where position_i is the distance from source to the aperture.
     // Per docs: θ_i = (SO - S_i) / (2 * position_i)  [mm/m]
     const divergences = constraints.map(c => {
-        if (almostEqual(c.position, 0)) return Infinity;
-        return (sourceSize - c.size) / (2 * c.position); // mm/m
+        if (almostEqual(c.position, 0)) { return { theta: 0, id: c.id, size: c.size, pos: c.position }; }
+        const theta= (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
+    return {
+        theta,
+        thetaDeg: 2* theta * 180 / Math.PI,
+        id: c.id, size: c.size,
+        pos: c.position
+};
     });
 
-    const θ_max = Math.max(...divergences);
+    // Find the max divergence and its corresponding aperture ID
+    let maxDiv = { theta: 0, id: null };
+    for (const d of divergences) {
+        if (d.theta >= maxDiv.theta) {
+            maxDiv = d;
+        }
+    }
 
-    // Umbra at detector (zD = dOs + LSD)
-    // x(z) = SO/2 - θ*z. At z = dOs + LSD:
-    // R_umbra = |SO/2 - θ_max * (dOs + detectorDistance)|
-    // θ_max in mm/m, zD in m, result in mm.
+    const θ_max = maxDiv.theta;
+    const isSampleConstraining = maxDiv.id === 'sample';
+
     const zD = dOs + detectorDistance;
     const umbraRadius = Math.abs(sourceSize / 2 - θ_max * zD);
 
-    return { umbra: umbraRadius };
+    return { umbra: umbraRadius, isSampleConstraining, allDivergences: divergences };
 }
 
 /**
@@ -315,7 +326,7 @@ function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistance }) {
  * @param {number} params.dOs - source→sample in meters
  * @returns {{viewAngleRad: number, viewAngleDeg: number, viewAngleMrad: number}}
  */
-function calculateSourceView({ sourceSize, dOs }) {
+function calculateBeamWidth({ sourceSize, dOs }) {
     if (typeof sourceSize !== 'number' || typeof dOs !== 'number') {
         throw new Error('Invalid input parameters');
     }
@@ -341,9 +352,9 @@ function calculateSourceView({ sourceSize, dOs }) {
  * @param {number} params.sampleSize - SS in mm
  * @param {number} params.dOs - source→sample in meters
  * @param {Array} params.slits - enabled slits {size:mm, position:m from source}
- * @returns {{angularWidthRad: number, angularWidthDeg: number, angularWidthMrad: number}}
+ * @returns {{angularSourceRad: number, angularSourceDeg: number, angularSourceMrad: number}}
  */
-function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits = [] }) {
+function calculateAngularSourceWidth({ sourceSize, sampleSize, dOs, slits = [] }) {
     if (typeof sourceSize !== 'number' || typeof sampleSize !== 'number' || typeof dOs !== 'number') {
         throw new Error('Invalid input parameters');
     }
@@ -370,11 +381,11 @@ function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits = [] }) 
     const θ_max = Math.max(...divergences);
     // Convert θ_max from mm/m to radian: 1 mm/m = 0.001 rad
     const θ_rad = θ_max / 1000;
-    const angularWidthRad = 2 * θ_rad;
+    const angularSourceRad = 2 * θ_rad;
     return {
-        angularWidthRad,
-        angularWidthDeg: angularWidthRad * 180 / Math.PI,
-        angularWidthMrad: angularWidthRad * 1000
+        angularSourceRad,
+        angularSourceDeg: angularSourceRad * 180 / Math.PI,
+        angularSourceMrad: angularSourceRad * 1000
     };
 }
 
@@ -600,7 +611,7 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.5;
  */
 function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
-    const { umbra } = calculateUmbra(config);
+    const { umbra, isSampleConstraining } = calculateUmbra(config);
     const { penumbra } = calculatePenumbra(config);
 
     // 2. Evaluate flux (Optimization Target 1)
@@ -614,6 +625,12 @@ function evaluateConfiguration(config) {
         optimalStatus = `Optimal condition met: Umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
     } else {
         optimalStatus = `Warning: Optimal condition not met. Umbra detected: ${umbraAbs.toFixed(4)} mm. Optimization recommended.`;
+    }
+
+    // If a slit (not the sample) is the most restrictive, warn the user.
+    if (!isSampleConstraining) {
+        optimalStatus = `Warning: Please increase source size or tighten sample aperture. The beam is currently restricted by the scraper apertures.`;
+
     }
 
     return {
@@ -633,8 +650,14 @@ function evaluateConfiguration(config) {
 function findOptimalSlits(initialConfig) {
     const initialEvaluation = evaluateConfiguration(initialConfig);
 
-    if (initialEvaluation.umbra <= OPTIMAL_UMBRA_THRESHOLD) {
-        // Already Optimal Check
+    // We also need to check if the sample is the constraining aperture.
+    // We can get this by calling calculateUmbra directly or adding it to evaluateConfiguration's return.
+    const { isSampleConstraining } = calculateUmbra(initialConfig);
+
+    // The configuration is "Already Optimal" ONLY IF:
+    // 1. Umbra is near zero AND 2. The sample is the most restrictive aperture.
+
+    if (initialEvaluation.umbra <= OPTIMAL_UMBRA_THRESHOLD && isSampleConstraining) {
         return {
             slitSettings: initialConfig.slits?.filter(s => s.enabled).map(s => ({ id: s.id, size: s.size, position: s.position })) || [],
             statusFeedback: `PASS: The current configuration is already near optimal (Umbra: ${initialEvaluation.umbra.toFixed(4)} mm).`
@@ -676,9 +699,16 @@ function findOptimalSlits(initialConfig) {
     const sizeStr = firstSetting ? `${firstSetting.size.toFixed(4)} mm` : 'N/A';
     const posStr = firstSetting ? `${firstSetting.position.toFixed(2)} m` : 'N/A';
 
+    // Update the feedback message to be more descriptive if the issue is the constraining aperture
+    let feedback = `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large.`;
+    if (!isSampleConstraining) {
+        feedback = `ACTION REQUIRED: Beam is restricted by scraper slits.`;
+    }
+    feedback += ` Recommend updating slit parameters to achieve umbra ≈ 0.`;
+
     return {
         slitSettings: hypotheticalOptimalSlitSettings,
-        statusFeedback: `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large. Recommend updating slit parameters to achieve umbra ≈ 0.`
+        statusFeedback: feedback
     };
 }
 
@@ -716,7 +746,7 @@ function collectConstraints(config) {
             constraints.push({ id: s.id || `S@${s.position}`, size: s.size, position: s.position });
         }
     }
-    constraints.push({ id: 'Sample', size: config.sampleSize, position: config.dOs });
+    constraints.push({ id: 'sample', size: config.sampleSize, position: config.dOs });
     return constraints;
 }
 
@@ -800,7 +830,7 @@ function computeRayDiagram(config) {
     // --- Apertures along the path ---
     const apertures = [
         { id: 'Source', z: 0, half: RO, kind: 'source' },
-        { id: 'Sample', z: dOs, half: RS, kind: 'sample' },
+        { id: 'sample', z: dOs, half: RS, kind: 'sample' },
         { id: 'Detector', z: zD, half: null, kind: 'detector' }
     ];
     for (const s of (Array.isArray(config.slits) ? config.slits : [])) {
@@ -859,7 +889,7 @@ function computeRayDiagram(config) {
 function computeIrradianceProfile(config, samples = 81) {
     const R_umbra = calculateUmbra(config).umbra;
     const R_pen = calculatePenumbra(config).penumbra;
-    const R_outer = R_umbra + R_pen;
+    const R_outer =  R_pen;
 
     // Sample symmetrically across the beam, with a small margin so the dark
     // region is visible on both sides.
@@ -942,8 +972,8 @@ function getResultElements() {
     return {
         umbra: document.getElementById('umbraResult'),
         penumbra: document.getElementById('penumbraResult'),
-        angularWidth: document.getElementById('angularWidthResult'),
-        sourceViewAngle: document.getElementById('sourceViewAngleResult'),
+        angularSource: document.getElementById('angularSourceResult'),
+        BeamWidthAngle: document.getElementById('BeamWidthResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
@@ -1119,8 +1149,8 @@ function updateComputation() {
     // Compute optics
     let umbraRes = calculateUmbra(currentConfig);
     let penumbraRes = calculatePenumbra(currentConfig);
-    let sourceViewRes = calculateSourceView(currentConfig);
-    let angularRes = calculateAngularBeamWidth(currentConfig);
+    let beamWidthRes = calculateBeamWidth(currentConfig);
+    let angularRes = calculateAngularSourceWidth(currentConfig);
     let fluxProxyValue = calculateFluxProxy(currentConfig);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
@@ -1133,12 +1163,33 @@ function updateComputation() {
     if (results.penumbra && penumbraRes) {
         results.penumbra.textContent = safeToText(penumbraRes.penumbra);
     }
-    if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
-    if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
+    if (results.angularSource && angularRes) results.angularSource.textContent = safeToText(angularRes.angularSourceDeg);
+    if (results.BeamWidthAngle && beamWidthRes) results.BeamWidthAngle.textContent = safeToText(beamWidthRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
     if (results.status) {
         results.status.textContent = evaluation.optimalStatus;
         results.status.className = 'result-value ' + (evaluation.umbra <= 0.01 ? 'optimal' : 'suboptimal');
+    }
+
+
+    // --- Render Divergence Table ---
+    const tableBody = document.getElementById('divergenceTableBody');
+    if (tableBody && umbraRes.allDivergences) {
+        tableBody.innerHTML = '';
+        umbraRes.allDivergences.forEach(d => {
+            const row = document.createElement('tr');
+            const isMax = d.thetaDeg     === Math.max(...umbraRes.allDivergences.map(x => x.thetaDeg));
+
+            row.innerHTML = `
+                <td>${d.id}</td>
+                <td>${d.pos.toFixed(3)}</td>
+                <td>${d.size.toFixed(3)}</td>
+                <td style="font-weight: ${isMax ? 'bold' : 'normal'}; color: ${isMax ? 'red' : 'black'}">
+                    ${d.thetaDeg === Infinity ? '∞' : d.thetaDeg.toFixed(4)}
+                </td>
+            `;
+            tableBody.appendChild(row);
+        });
     }
 
     // Render SVG
@@ -1159,11 +1210,17 @@ function runOptimization() {
         updateComputation();
     }
 
+    // If the optimizer has a specific feedback message (like "ACTION REQUIRED"), 
+    // we should display it if the system is NOT yet optimal.
+    const results = getResultElements();
+    if (results.status && result.statusFeedback && !result.statusFeedback.startsWith("PASS:")) {
+        results.status.textContent = result.statusFeedback;
+    }
 }
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'status'];
+    const ids = ['umbra', 'penumbra', 'angularSource', 'BeamWidthAngle', 'fluxProxy', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
@@ -1423,8 +1480,8 @@ function runFullComputation(config) {
     }
     const umbraRes = calculateUmbra(config);
     const penumbraRes = calculatePenumbra(config);
-    const sourceViewRes = calculateSourceView(config);
-    const angularRes = calculateAngularBeamWidth(config);
+    const beamWidthRes = calculateBeamWidth(config);
+    const angularRes = calculateAngularSourceWidth(config);
     const fluxProxy = calculateFluxProxy(config);
     const evaluation = evaluateConfiguration(config);
     const optimized = findOptimalSlits(config);
@@ -1434,8 +1491,8 @@ function runFullComputation(config) {
         results: {
             umbra: umbraRes.umbra,
             penumbra: penumbraRes.penumbra,
-            angularWidthMrad: angularRes.angularWidthMrad,
-            sourceViewDeg: sourceViewRes.viewAngleDeg,
+            angularSourceDeg: angularRes.angularSourceDeg,
+            beamWidthDeg: beamWidthRes.viewAngleDeg,
             fluxProxy,
             optimalStatus: evaluation.optimalStatus,
             optimizedSlits: optimized.slitSettings,

@@ -28,7 +28,7 @@ function collectConstraints(config) {
             constraints.push({ id: s.id || `S@${s.position}`, size: s.size, position: s.position });
         }
     }
-    constraints.push({ id: 'Sample', size: config.sampleSize, position: config.dOs });
+    constraints.push({ id: 'sample', size: config.sampleSize, position: config.dOs });
     return constraints;
 }
 
@@ -112,7 +112,7 @@ export function computeRayDiagram(config) {
     // --- Apertures along the path ---
     const apertures = [
         { id: 'Source', z: 0, half: RO, kind: 'source' },
-        { id: 'Sample', z: dOs, half: RS, kind: 'sample' },
+        { id: 'sample', z: dOs, half: RS, kind: 'sample' },
         { id: 'Detector', z: zD, half: null, kind: 'detector' }
     ];
     for (const s of (Array.isArray(config.slits) ? config.slits : [])) {
@@ -126,7 +126,7 @@ export function computeRayDiagram(config) {
     const penRes = calculatePenumbra(config);
     const R_umbra = umbraRes.umbra;
     const R_pen = penRes.penumbra;
-    const R_outer = R_umbra + R_pen;
+    const R_outer =  R_pen;
 
     // --- Vertical (x) extent for scaling ---
     let xMax = Math.max(RO, RS, R_outer, Math.abs(RO - thetaMax * zMax)) * 1.2 + EPS;

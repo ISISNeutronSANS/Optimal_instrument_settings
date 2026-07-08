@@ -7,7 +7,7 @@
 import { validateConfiguration } from './validation.js';
 import { calculateFluxProxy } from './flux.js';
 import { evaluateConfiguration, findOptimalSlits } from './optimizer.js';
-import { calculateUmbra, calculatePenumbra,  calculateSourceView, calculateAngularBeamWidth } from './optics.js';
+import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth } from './optics.js';
 import { presetToConfig } from './presets.js';
 import { ZOOM_PRESETS, loadPreset, listPresets } from './presets.js';
 import { computeRayDiagram, computeIrradianceProfile } from './visualization.js';
@@ -46,8 +46,8 @@ function getResultElements() {
     return {
         umbra: document.getElementById('umbraResult'),
         penumbra: document.getElementById('penumbraResult'),
-        angularWidth: document.getElementById('angularWidthResult'),
-        sourceViewAngle: document.getElementById('sourceViewAngleResult'),
+        angularSource: document.getElementById('angularSourceResult'),
+        BeamWidthAngle: document.getElementById('BeamWidthResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
@@ -223,8 +223,8 @@ export function updateComputation() {
     // Compute optics
     let umbraRes = calculateUmbra(currentConfig);
     let penumbraRes = calculatePenumbra(currentConfig);
-    let sourceViewRes = calculateSourceView(currentConfig);
-    let angularRes = calculateAngularBeamWidth(currentConfig);
+    let beamWidthRes = calculateBeamWidth(currentConfig);
+    let angularRes = calculateAngularSourceWidth(currentConfig);
     let fluxProxyValue = calculateFluxProxy(currentConfig);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
@@ -237,12 +237,33 @@ export function updateComputation() {
     if (results.penumbra && penumbraRes) {
         results.penumbra.textContent = safeToText(penumbraRes.penumbra);
     }
-    if (results.angularWidth && angularRes) results.angularWidth.textContent = safeToText(angularRes.angularWidthMrad);
-    if (results.sourceViewAngle && sourceViewRes) results.sourceViewAngle.textContent = safeToText(sourceViewRes.viewAngleDeg);
+    if (results.angularSource && angularRes) results.angularSource.textContent = safeToText(angularRes.angularSourceDeg);
+    if (results.BeamWidthAngle && beamWidthRes) results.BeamWidthAngle.textContent = safeToText(beamWidthRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
     if (results.status) {
         results.status.textContent = evaluation.optimalStatus;
         results.status.className = 'result-value ' + (evaluation.umbra <= 0.01 ? 'optimal' : 'suboptimal');
+    }
+
+
+    // --- Render Divergence Table ---
+    const tableBody = document.getElementById('divergenceTableBody');
+    if (tableBody && umbraRes.allDivergences) {
+        tableBody.innerHTML = '';
+        umbraRes.allDivergences.forEach(d => {
+            const row = document.createElement('tr');
+            const isMax = d.thetaDeg     === Math.max(...umbraRes.allDivergences.map(x => x.thetaDeg));
+
+            row.innerHTML = `
+                <td>${d.id}</td>
+                <td>${d.pos.toFixed(3)}</td>
+                <td>${d.size.toFixed(3)}</td>
+                <td style="font-weight: ${isMax ? 'bold' : 'normal'}; color: ${isMax ? 'red' : 'black'}">
+                    ${d.thetaDeg === Infinity ? '∞' : d.thetaDeg.toFixed(4)}
+                </td>
+            `;
+            tableBody.appendChild(row);
+        });
     }
 
     // Render SVG
@@ -263,11 +284,17 @@ function runOptimization() {
         updateComputation();
     }
 
+    // If the optimizer has a specific feedback message (like "ACTION REQUIRED"), 
+    // we should display it if the system is NOT yet optimal.
+    const results = getResultElements();
+    if (results.status && result.statusFeedback && !result.statusFeedback.startsWith("PASS:")) {
+        results.status.textContent = result.statusFeedback;
+    }
 }
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'angularWidth', 'sourceViewAngle', 'fluxProxy', 'status'];
+    const ids = ['umbra', 'penumbra', 'angularSource', 'BeamWidthAngle', 'fluxProxy', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
@@ -527,8 +554,8 @@ export function runFullComputation(config) {
     }
     const umbraRes = calculateUmbra(config);
     const penumbraRes = calculatePenumbra(config);
-    const sourceViewRes = calculateSourceView(config);
-    const angularRes = calculateAngularBeamWidth(config);
+    const beamWidthRes = calculateBeamWidth(config);
+    const angularRes = calculateAngularSourceWidth(config);
     const fluxProxy = calculateFluxProxy(config);
     const evaluation = evaluateConfiguration(config);
     const optimized = findOptimalSlits(config);
@@ -538,8 +565,8 @@ export function runFullComputation(config) {
         results: {
             umbra: umbraRes.umbra,
             penumbra: penumbraRes.penumbra,
-            angularWidthMrad: angularRes.angularWidthMrad,
-            sourceViewDeg: sourceViewRes.viewAngleDeg,
+            angularSourceDeg: angularRes.angularSourceDeg,
+            beamWidthDeg: beamWidthRes.viewAngleDeg,
             fluxProxy,
             optimalStatus: evaluation.optimalStatus,
             optimizedSlits: optimized.slitSettings,

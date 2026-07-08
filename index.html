@@ -17,7 +17,7 @@
     </div>
 </noscript>
 
-<h1>SANS Beamline Slit Optimisation</h1>
+<h1>ZOOM Beamline Slit Optimisation</h1>
 <div id="calculator-container">
     
     <!-- Input Controls -->
@@ -101,23 +101,37 @@
     <div>
         <div class="results-panel">
             <h2>Results & Optimization</h2>
-            
+
             <h3>Beam Characteristics</h3>
             <div class="result-row"><span class="result-label">Umbra Radius [mm]:</span> <span id="umbraResult" class="result-value">N/A</span></div>
             <div class="result-row"><span class="result-label">Penumbra Radius [mm]:</span> <span id="penumbraResult" class="result-value">N/A</span></div>
-            <div class="result-row"><span class="result-label">Angular Beam Width [mrad]:</span> <span id="angularWidthResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Angular Beam Width [deg]:</span> <span id="BeamWidthResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Source View Angle [deg]:</span> <span id="angularSourceResult" class="result-value">N/A</span></div>
             <br>
 
             <h3>Flux & Divergence</h3>
-            <div class="result-row"><span class="result-label">Source View Angle [deg]:</span> <span id="sourceViewAngleResult" class="result-value">N/A</span></div>
+
             <div class="result-row"><span class="result-label">Flux Proxy ($\Phi$):</span> <span id="fluxProxyResult" class="result-value">N/A</span></div>
             <div class="result-row"><span class="result-label">Status:</span> <span id="statusResult" class="result-value">N/A</span></div>
-
+            <div id="divergence-table-container" style="margin-top: 15px;">
+                <h4>Aperture Divergences</h4>
+                <table id="divergenceTable" style="width: 100%; border-collapse: collapse; font-size: 0.9em; text-align: left;">
+                    <thead>
+                        <tr style="border-bottom: 1px solid #ccc;">
+                            <th>Aperture</th>
+                            <th>Position (m)</th>
+                            <th>Size (mm)</th>
+                            <th>$\theta$ (Deg)</th>
+                        </tr>
+                    </thead>
+                    <tbody id="divergenceTableBody">
+                        <!-- Rows injected by JS -->
+                    </tbody>
+                </table>
+            </div>
             <h3>Visualization</h3>
             <h4>Beam Trajectory Diagram</h4>
             <svg id="svg-visualization" viewBox="0 0 800 400" preserveAspectRatio="xMidYMid meet"></svg>
-            <h4>Detector Irradiance Profile</h4>
-            <svg id="svg-irradiance" viewBox="0 0 800 300" preserveAspectRatio="xMidYMid meet"></svg>
         </div>
     </div>
 

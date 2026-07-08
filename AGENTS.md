@@ -225,8 +225,8 @@ Requirements:
 Add:
 
 ```javascript
-calculateSourceView()
-calculateAngularBeamWidth()
+calculateBeamWidth()
+calculateAngularSourceWidth()
 ```
 
 

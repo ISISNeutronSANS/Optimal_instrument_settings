@@ -17,7 +17,7 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.5;
  */
 export function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
-    const { umbra } = calculateUmbra(config);
+    const { umbra, isSampleConstraining } = calculateUmbra(config);
     const { penumbra } = calculatePenumbra(config);
 
     // 2. Evaluate flux (Optimization Target 1)
@@ -31,6 +31,12 @@ export function evaluateConfiguration(config) {
         optimalStatus = `Optimal condition met: Umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
     } else {
         optimalStatus = `Warning: Optimal condition not met. Umbra detected: ${umbraAbs.toFixed(4)} mm. Optimization recommended.`;
+    }
+
+    // If a slit (not the sample) is the most restrictive, warn the user.
+    if (!isSampleConstraining) {
+        optimalStatus = `Warning: Please increase source size or tighten sample aperture. The beam is currently restricted by the scraper apertures.`;
+
     }
 
     return {
@@ -50,8 +56,14 @@ export function evaluateConfiguration(config) {
 export function findOptimalSlits(initialConfig) {
     const initialEvaluation = evaluateConfiguration(initialConfig);
 
-    if (initialEvaluation.umbra <= OPTIMAL_UMBRA_THRESHOLD) {
-        // Already Optimal Check
+    // We also need to check if the sample is the constraining aperture.
+    // We can get this by calling calculateUmbra directly or adding it to evaluateConfiguration's return.
+    const { isSampleConstraining } = calculateUmbra(initialConfig);
+
+    // The configuration is "Already Optimal" ONLY IF:
+    // 1. Umbra is near zero AND 2. The sample is the most restrictive aperture.
+
+    if (initialEvaluation.umbra <= OPTIMAL_UMBRA_THRESHOLD && isSampleConstraining) {
         return {
             slitSettings: initialConfig.slits?.filter(s => s.enabled).map(s => ({ id: s.id, size: s.size, position: s.position })) || [],
             statusFeedback: `PASS: The current configuration is already near optimal (Umbra: ${initialEvaluation.umbra.toFixed(4)} mm).`
@@ -93,9 +105,16 @@ export function findOptimalSlits(initialConfig) {
     const sizeStr = firstSetting ? `${firstSetting.size.toFixed(4)} mm` : 'N/A';
     const posStr = firstSetting ? `${firstSetting.position.toFixed(2)} m` : 'N/A';
 
+    // Update the feedback message to be more descriptive if the issue is the constraining aperture
+    let feedback = `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large.`;
+    if (!isSampleConstraining) {
+        feedback = `ACTION REQUIRED: Beam is restricted by scraper slits.`;
+    }
+    feedback += ` Recommend updating slit parameters to achieve umbra ≈ 0.`;
+
     return {
         slitSettings: hypotheticalOptimalSlitSettings,
-        statusFeedback: `ACTION REQUIRED: Umbra (${initialEvaluation.umbra.toFixed(4)} mm) is too large. Recommend updating slit parameters to achieve umbra ≈ 0.`
+        statusFeedback: feedback
     };
 }
 
