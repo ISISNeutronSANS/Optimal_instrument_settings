@@ -373,8 +373,22 @@ function renderSVGVisualization(config) {
             svg.appendChild(createEl('text', { x: zx, y: toSvgY(-data.RO) - 8, 'text-anchor': 'middle', fill: '#d32f2f', 'font-size': '12px' })).textContent = 'Src';
         } else if (a.kind === 'slit') {
             const half = a.half;
-            svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(half), x2: zx, y2: toSvgY(-half), stroke: '#1976d2', 'stroke-width': 2 }));
-            svg.appendChild(createEl('text', { x: zx, y: toSvgY(-half) - 8, 'text-anchor': 'middle', fill: '#1976d2', 'font-size': '10px' })).textContent = a.id;
+            const yTop = toSvgY(half);
+            const yBottom = toSvgY(-half);
+            const barLength = 20; 
+            //top bar
+            svg.appendChild(createEl('line', {
+                x1: zx, y1: yTop,
+                x2: zx, y2: yTop - barLength,
+                stroke: '#1976d2', 'stroke-width': 2
+            }));
+            // Draw Bottom Bar (extending downwards from the aperture edge)
+            svg.appendChild(createEl('line', {
+                x1: zx, y1: yBottom,
+                x2: zx, y2: yBottom + barLength,
+                stroke: '#1976d2', 'stroke-width': 2
+            }));
+            svg.appendChild(createEl('text', { x: zx, y: yTop - barLength - 8, 'text-anchor': 'middle', fill: '#1976d2', 'font-size': '10px' })).textContent = a.id;
         } else if (a.kind === 'sample') {
             svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(data.RS), x2: zx, y2: toSvgY(-data.RS), stroke: '#388e3c', 'stroke-width': 3 }));
             svg.appendChild(createEl('text', { x: zx, y: toSvgY(-data.RS) - 8, 'text-anchor': 'middle', fill: '#388e3c', 'font-size': '12px' })).textContent = 'Sample';

@@ -123,19 +123,21 @@ export function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistanc
  * Result in radians.
  * @param {Object} params
  * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.sampleSize - SS in mm
  * @param {number} params.dOs - source→sample in meters
  * @returns {{viewAngleRad: number, viewAngleDeg: number, viewAngleMrad: number}}
  */
-export function calculateBeamWidth({ sourceSize, dOs }) {
-    if (typeof sourceSize !== 'number' || typeof dOs !== 'number') {
+export function calculateBeamWidth({ sourceSize, sampleSize, dOs }) {
+    if (typeof sourceSize !== 'number' || typeof sampleSize !== 'number' || typeof dOs !== 'number') {
         throw new Error('Invalid input parameters');
     }
-    if (sourceSize <= 0 || dOs <= 0) {
-        throw new RangeError('Source size and distance must be positive');
+    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0) {
+        throw new RangeError('Source size, sample size, and distance must be positive');
     }
     // Convert RO to meters for consistent angle calculation
     const RO_m = mmToM(sourceSize / 2);
-    const viewAngleRad = 2 * Math.atan(RO_m / dOs);
+    const RS_m = mmToM(sampleSize / 2);
+    const viewAngleRad = 2* Math.atan((RO_m + RS_m) / dOs);
     return {
         viewAngleRad,
         viewAngleDeg: viewAngleRad * 180 / Math.PI,
