@@ -30,7 +30,7 @@
                 <label for="sourcePosition">Source Position (z):</label>
                 <input type="number" id="sourcePosition" value="0" disabled>
 
-                <label for="sourceSize">Source Slit Size ($SO$):</label>
+                <label for="sourceSize">Source Slit Size (SO):</label>
                 <input type="number" id="sourceSize" data-param="sourceSize" value="10.0" min="0" step="any" required>
             </fieldset>
 
@@ -74,10 +74,10 @@
 
             <fieldset>
                 <legend>Sample & Detector</legend>
-                <label for="dOs">Source-to-Sample Distance ($d_{Os}$) [m]:</label>
+                <label for="dOs">Source-to-Sample Distance (d_Os) [m]:</label>
                 <input type="number" id="dOs" data-param="dOs" value="8.34" min="0.1" step="any" required>
 
-                <label for="sampleSize">Sample Aperture Size ($SS$) [mm]:</label>
+                <label for="sampleSize">Sample Aperture Size (SS) [mm]:</label>
                 <input type="number" id="sampleSize" data-param="sampleSize" value="5.0" min="0" step="any" required>
 
                 <label for="detectorDistance">Detector Distance (LSD) [m]:</label>
@@ -111,7 +111,7 @@
 
             <h3>Flux & Divergence</h3>
 
-            <div class="result-row"><span class="result-label">Flux Proxy ($\Phi$):</span> <span id="fluxProxyResult" class="result-value">N/A</span></div>
+            <div class="result-row"><span class="result-label">Flux Proxy (&Phi; &prop; S<sub>O</sub><sup>2</sup> S<sub>S</sub><sup>2</sup> / d<sub>Os</sub><sup>2</sup>):</span> <span id="fluxProxyResult" class="result-value">N/A</span></div>
             <div class="result-row"><span class="result-label">Status:</span> <span id="statusResult" class="result-value">N/A</span></div>
             <div id="divergence-table-container" style="margin-top: 15px;">
                 <h4>Aperture Divergences</h4>
@@ -121,7 +121,7 @@
                             <th>Aperture</th>
                             <th>Position (m)</th>
                             <th>Size (mm)</th>
-                            <th>$\theta$ (Deg)</th>
+                            <th>&theta; (Deg)</th>
                         </tr>
                     </thead>
                     <tbody id="divergenceTableBody">
