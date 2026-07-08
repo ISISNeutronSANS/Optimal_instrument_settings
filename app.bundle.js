@@ -253,7 +253,7 @@ function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detectorDista
         const theta= (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
     return {
         theta,
-        thetaDeg: 2* theta * 180 / Math.PI,
+        thetaDeg: 2* theta * 180 / Math.PI/1000,
         id: c.id, size: c.size,
         pos: c.position
 };
@@ -323,19 +323,21 @@ function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistance }) {
  * Result in radians.
  * @param {Object} params
  * @param {number} params.sourceSize - SO in mm
+ * @param {number} params.sampleSize - SS in mm
  * @param {number} params.dOs - source→sample in meters
  * @returns {{viewAngleRad: number, viewAngleDeg: number, viewAngleMrad: number}}
  */
-function calculateBeamWidth({ sourceSize, dOs }) {
-    if (typeof sourceSize !== 'number' || typeof dOs !== 'number') {
+function calculateBeamWidth({ sourceSize, sampleSize, dOs }) {
+    if (typeof sourceSize !== 'number' || typeof sampleSize !== 'number' || typeof dOs !== 'number') {
         throw new Error('Invalid input parameters');
     }
-    if (sourceSize <= 0 || dOs <= 0) {
-        throw new RangeError('Source size and distance must be positive');
+    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0) {
+        throw new RangeError('Source size, sample size, and distance must be positive');
     }
     // Convert RO to meters for consistent angle calculation
     const RO_m = mmToM(sourceSize / 2);
-    const viewAngleRad = 2 * Math.atan(RO_m / dOs);
+    const RS_m = mmToM(sampleSize / 2);
+    const viewAngleRad = 2* Math.atan((RO_m + RS_m) / dOs);
     return {
         viewAngleRad,
         viewAngleDeg: viewAngleRad * 180 / Math.PI,
@@ -844,7 +846,7 @@ function computeRayDiagram(config) {
     const penRes = calculatePenumbra(config);
     const R_umbra = umbraRes.umbra;
     const R_pen = penRes.penumbra;
-    const R_outer = R_umbra + R_pen;
+    const R_outer =  R_pen;
 
     // --- Vertical (x) extent for scaling ---
     let xMax = Math.max(RO, RS, R_outer, Math.abs(RO - thetaMax * zMax)) * 1.2 + EPS;
@@ -889,7 +891,7 @@ function computeRayDiagram(config) {
 function computeIrradianceProfile(config, samples = 81) {
     const R_umbra = calculateUmbra(config).umbra;
     const R_pen = calculatePenumbra(config).penumbra;
-    const R_outer =  R_pen;
+    const R_outer = R_umbra + R_pen;
 
     // Sample symmetrically across the beam, with a small margin so the dark
     // region is visible on both sides.
@@ -1299,8 +1301,22 @@ function renderSVGVisualization(config) {
             svg.appendChild(createEl('text', { x: zx, y: toSvgY(-data.RO) - 8, 'text-anchor': 'middle', fill: '#d32f2f', 'font-size': '12px' })).textContent = 'Src';
         } else if (a.kind === 'slit') {
             const half = a.half;
-            svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(half), x2: zx, y2: toSvgY(-half), stroke: '#1976d2', 'stroke-width': 2 }));
-            svg.appendChild(createEl('text', { x: zx, y: toSvgY(-half) - 8, 'text-anchor': 'middle', fill: '#1976d2', 'font-size': '10px' })).textContent = a.id;
+            const yTop = toSvgY(half);
+            const yBottom = toSvgY(-half);
+            const barLength = 20; 
+            //top bar
+            svg.appendChild(createEl('line', {
+                x1: zx, y1: yTop,
+                x2: zx, y2: yTop - barLength,
+                stroke: '#1976d2', 'stroke-width': 2
+            }));
+            // Draw Bottom Bar (extending downwards from the aperture edge)
+            svg.appendChild(createEl('line', {
+                x1: zx, y1: yBottom,
+                x2: zx, y2: yBottom + barLength,
+                stroke: '#1976d2', 'stroke-width': 2
+            }));
+            svg.appendChild(createEl('text', { x: zx, y: yTop - barLength - 8, 'text-anchor': 'middle', fill: '#1976d2', 'font-size': '10px' })).textContent = a.id;
         } else if (a.kind === 'sample') {
             svg.appendChild(createEl('line', { x1: zx, y1: toSvgY(data.RS), x2: zx, y2: toSvgY(-data.RS), stroke: '#388e3c', 'stroke-width': 3 }));
             svg.appendChild(createEl('text', { x: zx, y: toSvgY(-data.RS) - 8, 'text-anchor': 'middle', fill: '#388e3c', 'font-size': '12px' })).textContent = 'Sample';

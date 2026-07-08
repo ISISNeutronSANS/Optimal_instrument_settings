@@ -79,7 +79,7 @@ describe('computeRayDiagram', () => {
         const d = computeRayDiagram(config);
         expect(d.R_umbra).toBeCloseTo(calculateUmbra(config).umbra, 8);
         expect(d.R_pen).toBeCloseTo(calculatePenumbra(config).penumbra, 8);
-        expect(d.R_outer).toBeCloseTo(d.R_umbra + d.R_pen, 8);
+        expect(d.R_outer).toBeCloseTo( d.R_pen, 8);
     });
 
     test('aperture list should include source, slits, sample and detector', () => {
