@@ -2,7 +2,7 @@
  * @module optics
  * Core calculations for umbra and penumbra based on geometric principles.
  * Contains: calculateUmbra(), calculatePenumbra(), 
- *          calculateSourceView(), calculateAngularBeamWidth(), calculateIdealSlitSize()
+ *          calculateBeamWidth(), calculateAngularSourceWidth(), calculateIdealSlitSize()
  */
 
 import { safeDivide, almostEqual, mmToM } from './geometry.js';
@@ -38,31 +38,42 @@ export function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detect
         for (const s of slits) {
             if (s.enabled && typeof s.size === 'number' && typeof s.position === 'number' &&
                 s.size > 0 && s.position > 0) {
-                constraints.push({ size: s.size, position: s.position });
+                constraints.push({ id: s.id, size: s.size, position: s.position });
             }
         }
     }
     // Sample aperture is always the last constraint, at distance dOs from source
-    constraints.push({ size: sampleSize, position: dOs });
+    constraints.push({ id: 'sample', size: sampleSize, position: dOs });
 
     // Calculate divergence for each constraint: θ_i = (SO/2 - S_i/2) / position_i
     // where position_i is the distance from source to the aperture.
     // Per docs: θ_i = (SO - S_i) / (2 * position_i)  [mm/m]
     const divergences = constraints.map(c => {
-        if (almostEqual(c.position, 0)) return Infinity;
-        return (sourceSize - c.size) / (2 * c.position); // mm/m
+        if (almostEqual(c.position, 0)) { return { theta: 0, id: c.id, size: c.size, pos: c.position }; }
+        const theta= (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
+    return {
+        theta,
+        thetaDeg: 2* theta * 180 / Math.PI/1000,
+        id: c.id, size: c.size,
+        pos: c.position
+};
     });
 
-    const θ_max = Math.max(...divergences);
+    // Find the max divergence and its corresponding aperture ID
+    let maxDiv = { theta: 0, id: null };
+    for (const d of divergences) {
+        if (d.theta >= maxDiv.theta) {
+            maxDiv = d;
+        }
+    }
 
-    // Umbra at detector (zD = dOs + LSD)
-    // x(z) = SO/2 - θ*z. At z = dOs + LSD:
-    // R_umbra = |SO/2 - θ_max * (dOs + detectorDistance)|
-    // θ_max in mm/m, zD in m, result in mm.
+    const θ_max = maxDiv.theta;
+    const isSampleConstraining = maxDiv.id === 'sample';
+
     const zD = dOs + detectorDistance;
     const umbraRadius = Math.abs(sourceSize / 2 - θ_max * zD);
 
-    return { umbra: umbraRadius };
+    return { umbra: umbraRadius, isSampleConstraining, allDivergences: divergences };
 }
 
 /**
@@ -115,7 +126,7 @@ export function calculatePenumbra({ sourceSize, sampleSize, dOs, detectorDistanc
  * @param {number} params.dOs - source→sample in meters
  * @returns {{viewAngleRad: number, viewAngleDeg: number, viewAngleMrad: number}}
  */
-export function calculateSourceView({ sourceSize, dOs }) {
+export function calculateBeamWidth({ sourceSize, dOs }) {
     if (typeof sourceSize !== 'number' || typeof dOs !== 'number') {
         throw new Error('Invalid input parameters');
     }
@@ -141,9 +152,9 @@ export function calculateSourceView({ sourceSize, dOs }) {
  * @param {number} params.sampleSize - SS in mm
  * @param {number} params.dOs - source→sample in meters
  * @param {Array} params.slits - enabled slits {size:mm, position:m from source}
- * @returns {{angularWidthRad: number, angularWidthDeg: number, angularWidthMrad: number}}
+ * @returns {{angularSourceRad: number, angularSourceDeg: number, angularSourceMrad: number}}
  */
-export function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits = [] }) {
+export function calculateAngularSourceWidth({ sourceSize, sampleSize, dOs, slits = [] }) {
     if (typeof sourceSize !== 'number' || typeof sampleSize !== 'number' || typeof dOs !== 'number') {
         throw new Error('Invalid input parameters');
     }
@@ -170,11 +181,11 @@ export function calculateAngularBeamWidth({ sourceSize, sampleSize, dOs, slits =
     const θ_max = Math.max(...divergences);
     // Convert θ_max from mm/m to radian: 1 mm/m = 0.001 rad
     const θ_rad = θ_max / 1000;
-    const angularWidthRad = 2 * θ_rad;
+    const angularSourceRad = 2 * θ_rad;
     return {
-        angularWidthRad,
-        angularWidthDeg: angularWidthRad * 180 / Math.PI,
-        angularWidthMrad: angularWidthRad * 1000
+        angularSourceRad,
+        angularSourceDeg: angularSourceRad * 180 / Math.PI,
+        angularSourceMrad: angularSourceRad * 1000
     };
 }
 

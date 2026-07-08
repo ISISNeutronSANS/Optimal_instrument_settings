@@ -3,7 +3,7 @@
  * Unit tests for Umbra and Penumbra calculations (from 05_umbra_penumbra.md & 07_algorithms.md).
  */
 
-import { calculateUmbra, calculatePenumbra, calculateSourceView, calculateAngularBeamWidth, calculateIdealSlitSize } from '../js/optics.js';
+import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth, calculateIdealSlitSize } from '../js/optics.js';
 
 describe('Optics Module Tests', () => {
     const zoom8mParams = {
@@ -41,17 +41,17 @@ describe('Optics Module Tests', () => {
 
 
 
-    test('should calculate source view angle in degrees', () => {
-        const res = calculateSourceView(zoom8mParams);
+    test('should calculate beam width in degrees', () => {
+        const res = calculateBeamWidth(zoom8mParams);
         const expectedRad = 2 * Math.atan(0.005 / 8.34);
         expect(res.viewAngleRad).toBeCloseTo(expectedRad, 6);
         expect(res.viewAngleDeg).toBeCloseTo(expectedRad * 180 / Math.PI, 6);
         expect(res.viewAngleMrad).toBeCloseTo(expectedRad * 1000, 6);
     });
 
-    test('should calculate angular beam width in milliradians', () => {
-        const res = calculateAngularBeamWidth(zoom8mParams);
-        expect(res.angularWidthMrad).toBeCloseTo(0.6561679790026247, 3);
+    test('should calculate angular source width in milliradians', () => {
+        const res = calculateAngularSourceWidth(zoom8mParams);
+        expect(res.angularSourceMrad).toBeCloseTo(0.6561679790026247, 3);
     });
 
     test('calculateIdealSlitSize should return SO when slit is at source', () => {
@@ -78,14 +78,14 @@ describe('Optics Module Tests', () => {
     });
 
 
-    test('calculateSourceView should throw for invalid inputs', () => {
-        expect(() => calculateSourceView({ sourceSize: 10, dOs: -1 })).toThrow(RangeError);
-        expect(() => calculateSourceView({ sourceSize: 'bad', dOs: 8 })).toThrow(Error);
+    test('calculateBeamWidth should throw for invalid inputs', () => {
+        expect(() => calculateBeamWidth({ sourceSize: 10, dOs: -1 })).toThrow(RangeError);
+        expect(() => calculateBeamWidth({ sourceSize: 'bad', dOs: 8 })).toThrow(Error);
     });
 
-    test('calculateAngularBeamWidth should throw for invalid inputs', () => {
-        expect(() => calculateAngularBeamWidth({ sourceSize: 0, sampleSize: 5, dOs: 8 })).toThrow(RangeError);
-        expect(() => calculateAngularBeamWidth({ sourceSize: 10, sampleSize: 5, dOs: 'bad' })).toThrow(Error);
+    test('calculateAngularSourceWidth should throw for invalid inputs', () => {
+        expect(() => calculateAngularSourceWidth({ sourceSize: 0, sampleSize: 5, dOs: 8 })).toThrow(RangeError);
+        expect(() => calculateAngularSourceWidth({ sourceSize: 10, sampleSize: 5, dOs: 'bad' })).toThrow(Error);
     });
 
     test('calculateIdealSlitSize should return 0 for out-of-range slit position', () => {

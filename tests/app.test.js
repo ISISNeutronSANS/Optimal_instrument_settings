@@ -41,8 +41,8 @@ const mockElements = {};
 const ids = [
     'sourceSize', 'sampleSize', 'dOs', 'detectorDistance',
     'slitInputs', 'presetSelect', 'optimizeButton',
-    'umbraResult', 'penumbraResult',  'angularWidthResult',
-    'sourceViewAngleResult', 'fluxProxyResult', 'statusResult',
+    'umbraResult', 'penumbraResult',  'angularSourceResult',
+    'BeamWidthResult', 'fluxProxyResult', 'statusResult',
     'svg-visualization', 'svg-irradiance',
     'slitEnable0', 'slitPos0', 'slitSize0',
     'slitEnable1', 'slitPos1', 'slitSize1',
@@ -156,7 +156,7 @@ describe('App DOM Tests', () => {
         app.updateComputation();
         mockElements.optimizeButton.click();
 
-        expect(mockElements.statusResult.textContent).toMatch(/ACTION REQUIRED|Optimal/i);
+        expect(mockElements.statusResult.textContent).toMatch(/ACTION REQUIRED:/i);
     });
 
     test('preset change should restore default parameters', () => {
@@ -276,8 +276,8 @@ describe('App DOM Tests', () => {
         // Results panel must be updated with computed preset values, not 'N/A'.
         expect(mockElements.umbraResult.textContent).not.toBe('N/A');
         expect(mockElements.penumbraResult.textContent).not.toBe('N/A');
-        expect(mockElements.angularWidthResult.textContent).not.toBe('N/A');
-        expect(mockElements.sourceViewAngleResult.textContent).not.toBe('N/A');
+        expect(mockElements.angularSourceResult.textContent).not.toBe('N/A');
+        expect(mockElements.BeamWidthResult.textContent).not.toBe('N/A');
         expect(mockElements.fluxProxyResult.textContent).not.toBe('N/A');
 
 
