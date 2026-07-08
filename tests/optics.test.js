@@ -1,0 +1,91 @@
+/**
+ * @file optics.test.js
+ * Unit tests for Umbra and Penumbra calculations (from 05_umbra_penumbra.md & 07_algorithms.md).
+ */
+
+import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth, calculateIdealSlitSize } from '../js/optics.js';
+
+describe('Optics Module Tests', () => {
+    const zoom8mParams = {
+        sourceSize: 10.0,
+        sampleSize: 5.0,
+        dOs: 8.34,
+        detectorDistance: 8.0,
+        slits: [
+            { size: 8.0, position: 4.2, enabled: true },
+            { size: 6.0, position: 6.2, enabled: true },
+            { size: 5.0, position: 7.62, enabled: true }
+        ]
+    };
+
+    test('should calculate Penumbra radius accurately based on geometry', () => {
+        const { penumbra } = calculatePenumbra(zoom8mParams);
+        expect(penumbra).toBeCloseTo(9.6942, 1);
+    });
+
+    test('should calculate Umbra radius when constrained by upstream slits', () => {
+        const constrainedParams = {
+            sourceSize: 10.0,
+            sampleSize: 5.0,
+            dOs: 8.0,
+            detectorDistance: 8.0,
+            slits: [
+                { size: 2.0, position: 1.5, enabled: true },
+                { size: 8.0, position: 4.0, enabled: true }
+            ]
+        };
+        const { umbra } = calculateUmbra(constrainedParams);
+        expect(umbra).toBeGreaterThanOrEqual(0);
+        expect(Number.isFinite(umbra)).toBe(true);
+    });
+
+
+
+    test('should calculate beam width in degrees', () => {
+        const res = calculateBeamWidth(zoom8mParams);
+        const expectedRad = 0.001798560666243908;
+        expect(res.viewAngleRad).toBeCloseTo(expectedRad, 6);
+        expect(res.viewAngleDeg).toBeCloseTo(expectedRad * 180 / Math.PI, 6);
+        expect(res.viewAngleMrad).toBeCloseTo(expectedRad * 1000, 6);
+    });
+
+    test('should calculate angular source width in milliradians', () => {
+        const res = calculateAngularSourceWidth(zoom8mParams);
+        expect(res.angularSourceMrad).toBeCloseTo(0.6561679790026247, 3);
+    });
+
+    test('calculateIdealSlitSize should return SO when slit is at source', () => {
+        expect(calculateIdealSlitSize(10, 16, 0)).toBe(10);
+    });
+
+    test('calculateIdealSlitSize should return 0 when slit is at detector', () => {
+        expect(calculateIdealSlitSize(10, 16, 16)).toBe(0);
+    });
+
+    test('calculateUmbra should throw for invalid inputs', () => {
+        expect(() => calculateUmbra({ sourceSize: -1, sampleSize: 5, dOs: 8, detectorDistance: 8 })).toThrow(RangeError);
+        expect(() => calculateUmbra({ sourceSize: 'bad', sampleSize: 5, dOs: 8, detectorDistance: 8 })).toThrow(Error);
+    });
+
+    test('calculateUmbra with no constraints returns zero', () => {
+        const res = calculateUmbra({ sourceSize: 10, sampleSize: 5, dOs: 8, detectorDistance: 8, slits: [] });
+        expect(res.umbra).toBe(0);
+    });
+
+    test('calculatePenumbra should throw for invalid inputs', () => {
+        expect(() => calculatePenumbra({ sourceSize: NaN, sampleSize: 5, dOs: 8, detectorDistance: 8 })).toThrow(Error);
+        expect(() => calculatePenumbra({ sourceSize: 10, sampleSize: -1, dOs: 8, detectorDistance: 8 })).toThrow(RangeError);
+    });
+
+
+    test('calculateAngularSourceWidth should throw for invalid inputs', () => {
+        expect(() => calculateAngularSourceWidth({ sourceSize: 0, sampleSize: 5, dOs: 8 })).toThrow(RangeError);
+        expect(() => calculateAngularSourceWidth({ sourceSize: 10, sampleSize: 5, dOs: 'bad' })).toThrow(Error);
+    });
+
+    test('calculateIdealSlitSize should return 0 for out-of-range slit position', () => {
+        expect(calculateIdealSlitSize(10, 16, -1)).toBe(0);
+        expect(calculateIdealSlitSize(10, 16, 20)).toBe(0);
+        expect(calculateIdealSlitSize(10, -1, 5)).toBe(0);
+    });
+});

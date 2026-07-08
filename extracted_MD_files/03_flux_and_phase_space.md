@@ -24,18 +24,18 @@ B [n / (s · cm² · sr)]
 
 For pinhole SANS:
 
-Φ ∝ B × (source aperture area) × (sample aperture area) / d1s²
+Φ ∝ B × (source aperture area) × (sample aperture area) / dOs²
 
 ---
 
 ### Using radii (circular apertures)
 
-Φ ∝ B × (π S1²) × (π SS²) / d1s²
+Φ ∝ B × (π SO²) × (π SS²) / dOs²
 
 ---
 
-source (first) aperture: S1
-distance of source aperture to sample: d1s
+source (first) aperture: SO
+distance of source aperture to sample: dOs
 sample aperture: SS
 distance of sample aperture to detector: LSD
 
@@ -52,7 +52,7 @@ distance of sample aperture to detector: LSD
 
 From spreadsheet:
 
-count rate ∝ B × (S1² SS²) / d1s²
+count rate ∝ B × (SO² SS²) / dOs²
 
 ---
 
@@ -60,9 +60,9 @@ count rate ∝ B × (S1² SS²) / d1s²
 
 | Parameter | Effect |
 |-----------|-------|
-| S1 ↑ | flux ↑ |
+| SO ↑ | flux ↑ |
 | SS ↑ | flux ↑ |
-| d1s ↑ | flux ↓ (quadratic) |
+| dOs ↑ | flux ↓ (quadratic) |
 
 ---
 
@@ -79,12 +79,3 @@ eff = Φ_actual / Φ_optimal
 - Slits define *accepted phase space*
 - downstream clipping reduces usable Φ
 
----
-
-## Spreadsheet quantities
-
-| Quantity | Meaning |
-|---------|--------|
-| PHI | moderator brightness |
-| count | expected flux (relative scale) |
-| Rfocus | focal radius |
