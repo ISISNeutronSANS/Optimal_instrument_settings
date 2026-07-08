@@ -16,7 +16,7 @@ Defined as:
 
 B [n / (s · cm² · sr)]
 
-(“moderator counts / steradian / cm² / sec” in your spreadsheet)
+(“moderator counts / steradian / cm² / sec”)
 
 ---
 
@@ -24,21 +24,21 @@ B [n / (s · cm² · sr)]
 
 For pinhole SANS:
 
-Φ ∝ B × (A1 area) × (A2 area) / L1²
+Φ ∝ B × (source aperture area) × (sample aperture area) / d1s²
 
 ---
 
 ### Using radii (circular apertures)
 
-Φ ∝ B × (π R1²) × (π R2²) / L1²
+Φ ∝ B × (π S1²) × (π SS²) / d1s²
 
 ---
 
-### Practical simplified relation
+source (first) aperture: S1
+distance of source aperture to sample: d1s
+sample aperture: SS
+distance of sample aperture to detector: LSD
 
-From spreadsheet:
-
-Φ ∝ PHI × A1 × A2 / L1² [1](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/_layouts/15/Doc.aspx?sourcedoc=%7B1B5BE5B7-2EC7-4BA9-B136-FFD2954E9C50%7D&file=Qranges_distances_TS2_ESS_03feb16_choppers.xls&action=default&mobileredirect=true)
 
 ---
 
@@ -52,7 +52,7 @@ From spreadsheet:
 
 From spreadsheet:
 
-count rate ∝ B × (R1² R2²) / L1²
+count rate ∝ B × (S1² SS²) / d1s²
 
 ---
 
@@ -60,9 +60,9 @@ count rate ∝ B × (R1² R2²) / L1²
 
 | Parameter | Effect |
 |-----------|-------|
-| R1 ↑ | flux ↑ |
-| R2 ↑ | flux ↑ |
-| L1 ↑ | flux ↓ (quadratic) |
+| S1 ↑ | flux ↑ |
+| SS ↑ | flux ↑ |
+| d1s ↑ | flux ↓ (quadratic) |
 
 ---
 
@@ -71,10 +71,6 @@ count rate ∝ B × (R1² R2²) / L1²
 Define:
 
 eff = Φ_actual / Φ_optimal
-
-Example (equal slits):
-
-eff = 1 - z₂/(2z₃)
 
 ---
 

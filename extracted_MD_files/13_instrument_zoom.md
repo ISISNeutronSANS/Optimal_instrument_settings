@@ -4,25 +4,8 @@
 
 ZOOM is a flexible SANS instrument with:
 
-- supermirror bender
 - variable collimation
-- multiple slits (S1–S5)
-
----
-
-## Beam transport
-
-- Moderator → bender → guides → slits → sample → detector
-
----
-
-## Important components
-
-### Bender
-
-- length ~3.25 m
-- removes fast neutrons
-- introduces angular structure [2](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/zoom_sample_4m_measured_distances.txt)
+- multiple slits (S1–S4)
 
 ---
 
@@ -30,9 +13,11 @@ ZOOM is a flexible SANS instrument with:
 
 #### S1
 
-≈ 0.47 m after guide system
+source size used for LSD >6m
 
 #### S2
+
+source size used for LSD <6m
 
 distance:
 ~4.2 m from S1 [2](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/zoom_sample_4m_measured_distances.txt)
@@ -42,19 +27,22 @@ distance:
 #### S3
 
 distance:
+~6.2 m downstream of S1
 ~2.0 m downstream of S2 [2](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/zoom_sample_4m_measured_distances.txt)
 
 ---
 
-#### S4 (post-sample)
+#### S4
 
-located after S3, controls detection acceptance
+distance:
+~1.42 m downstream of S3 (distance variable by user) [2](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/zoom_sample_4m_measured_distances.txt)
 
----
 
-## Sample
+## Sample slit
 
-small (~8 mm aperture)
+distance:
+0.72 m downstream of S4 (distance variable by user)
+
 
 ---
 
@@ -62,42 +50,5 @@ small (~8 mm aperture)
 
 distance:
 
-~4 m typical [2](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/zoom_sample_4m_measured_distances.txt)
+4 m, 8m, 9.6m (distance selectable by user) [2](https://stfc365-my.sharepoint.com/personal/dirk_honecker_stfc_ac_uk/Documents/Microsoft%20Copilot%20Chat%20Files/zoom_sample_4m_measured_distances.txt)
 
----
-
-## Important physics
-
-- short collimation → high flux
-- bender modifies divergence distribution
-- S4 crucial for resolution
-
----
-
-## Implications for your app
-
-Unlike simple SANS:
-
-- divergence is NOT purely geometric
-- must combine:
-  - slit geometry
-  - guide divergence
-  - bender effects
-
----
-
-## Simplified model
-
-For optimisation tool:
-
-- treat bender as effective source
-- start at S1
-
----
-
-## Recommendation
-
-Provide two modes:
-
-1. simplified (slits only)
-2. advanced (include guide divergence)
