@@ -156,7 +156,7 @@ describe('App DOM Tests', () => {
         app.updateComputation();
         mockElements.optimizeButton.click();
 
-        expect(mockElements.statusResult.textContent).toMatch(/ACTION REQUIRED:/i);
+        expect(mockElements.statusResult.textContent).toMatch(/PASS:/i);
     });
 
     test('preset change should restore default parameters', () => {

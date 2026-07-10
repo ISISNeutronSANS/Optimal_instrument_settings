@@ -10,6 +10,15 @@ import { calculateUmbra, calculatePenumbra,  calculateIdealSlitSize } from './op
 // Threshold for umbra being considered "near zero" (in mm)
 const OPTIMAL_UMBRA_THRESHOLD = 0.5;
 
+/**
+ * Rounds a value up to the nearest 0.5 increment.
+ * @param {number} value - The value to round.
+ * @returns {number} The rounded value.
+ */
+function roundUpToHalf(value) {
+    return Math.ceil(value * 2) / 2;
+}
+
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
  * @param {object} config - The full instrument configuration (sourceSize, sampleSize, dOs, detectorDistance, slits).
@@ -29,7 +38,7 @@ export function evaluateConfiguration(config) {
     const umbraAbs = Math.abs(umbra || 0);
     let optimalStatus;
     if (umbraAbs <= OPTIMAL_UMBRA_THRESHOLD) {
-        optimalStatus = `Optimal condition met: Umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
+        optimalStatus = `PASS: Optimal condition met, umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
     } else {
         optimalStatus = `Warning: Optimal condition not met. Umbra detected: ${umbraAbs.toFixed(4)} mm. Optimization recommended.`;
     }
@@ -81,7 +90,7 @@ export function findOptimalSlits(initialConfig) {
     if (Array.isArray(initialConfig.slits)) {
         for (const slit of initialConfig.slits) {
             if (slit.enabled) {
-                const idealSize = calculateIdealSlitSize(sourceSize, zD, slit.position);
+                const idealSize = roundUpToHalf(calculateIdealSlitSize(sourceSize, zD, slit.position));
                 hypotheticalOptimalSlitSettings.push({
                     id: slit.id,
                     size: idealSize,
@@ -96,7 +105,7 @@ export function findOptimalSlits(initialConfig) {
         ...initialConfig,
         slits: initialConfig.slits?.map(s => {
             if (!s.enabled) return s;
-            const idealSize = calculateIdealSlitSize(sourceSize, zD, s.position);
+            const idealSize = roundUpToHalf(calculateIdealSlitSize(sourceSize, zD, s.position));
             return { ...s, size: idealSize };
         }) || []
     };

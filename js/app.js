@@ -283,6 +283,10 @@ function runOptimization() {
             }
         }
         updateComputation();
+        // Re-run optimization check after updateComputation() to get the updated statusFeedback
+        // based on the new slit sizes.
+        const updatedResult = findOptimalSlits(currentConfig);
+        result.statusFeedback = updatedResult.statusFeedback;
     }
 
     // If the optimizer has a specific feedback message (like "ACTION REQUIRED"), 

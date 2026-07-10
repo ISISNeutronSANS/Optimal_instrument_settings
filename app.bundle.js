@@ -174,6 +174,8 @@ function radToMrad(rad) {
 /**
  * Calculates the Flux Proxy based on the minimum phase volume.
  * Phase Volume = (Slit Size + Source Size) / Distance_from_Source
+ * Petr Konik, Alexander Ioffe,A new method to find out the optimal neutron moderator size based on neutron scattering instrument parameters,
+ * Nuc Instr Meth Phys Res A: 1056, 168643 (2023)
  * 
  * @param {Array} divergences - List of aperture objects containing size and pos (distance from source)
  * @returns {number} The minimum phase volume across all enabled apertures.
@@ -615,6 +617,15 @@ function listPresets() {
 // Threshold for umbra being considered "near zero" (in mm)
 const OPTIMAL_UMBRA_THRESHOLD = 0.5;
 
+/**
+ * Rounds a value up to the nearest 0.5 increment.
+ * @param {number} value - The value to round.
+ * @returns {number} The rounded value.
+ */
+function roundUpToHalf(value) {
+    return Math.ceil(value * 2) / 2;
+}
+
 /** 
  * Evaluates a given configuration against the optimization criteria (flux maximization, beam quality).
  * @param {object} config - The full instrument configuration (sourceSize, sampleSize, dOs, detectorDistance, slits).
@@ -686,7 +697,7 @@ function findOptimalSlits(initialConfig) {
     if (Array.isArray(initialConfig.slits)) {
         for (const slit of initialConfig.slits) {
             if (slit.enabled) {
-                const idealSize = calculateIdealSlitSize(sourceSize, zD, slit.position);
+                const idealSize = roundUpToHalf(calculateIdealSlitSize(sourceSize, zD, slit.position));
                 hypotheticalOptimalSlitSettings.push({
                     id: slit.id,
                     size: idealSize,
@@ -701,7 +712,7 @@ function findOptimalSlits(initialConfig) {
         ...initialConfig,
         slits: initialConfig.slits?.map(s => {
             if (!s.enabled) return s;
-            const idealSize = calculateIdealSlitSize(sourceSize, zD, s.position);
+            const idealSize = roundUpToHalf(calculateIdealSlitSize(sourceSize, zD, s.position));
             return { ...s, size: idealSize };
         }) || []
     };
@@ -1221,6 +1232,10 @@ function runOptimization() {
             }
         }
         updateComputation();
+        // Re-run optimization check after updateComputation() to get the updated statusFeedback
+        // based on the new slit sizes.
+        const updatedResult = findOptimalSlits(currentConfig);
+        result.statusFeedback = updatedResult.statusFeedback;
     }
 
     // If the optimizer has a specific feedback message (like "ACTION REQUIRED"), 

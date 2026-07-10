@@ -9,6 +9,8 @@
 /**
  * Calculates the Flux Proxy based on the minimum phase volume.
  * Phase Volume = (Slit Size + Source Size) / Distance_from_Source
+ * Petr Konik, Alexander Ioffe,A new method to find out the optimal neutron moderator size based on neutron scattering instrument parameters,
+ * Nuc Instr Meth Phys Res A: 1056, 168643 (2023)
  * 
  * @param {Array} divergences - List of aperture objects containing size and pos (distance from source)
  * @returns {number} The minimum phase volume across all enabled apertures.
