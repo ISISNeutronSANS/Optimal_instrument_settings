@@ -171,27 +171,35 @@ function radToMrad(rad) {
 
 
 /**
- * Calculates the dimensionless flux proxy proportional to phase space acceptance volume.
- * Formula from docs: count rate ∝ B * RO^2 * RS^2 / dOs^2
- * where RO = SO/2, RS = SS/2 (both in mm). B (moderator brightness) is treated as 1 here
- * for dimensionless proxy. dOs in meters.
- * @param {object} params
- * @param {number} params.sourceSize - SO in mm
- * @param {number} params.sampleSize - SS in mm
- * @param {number} params.dOs - source→sample in meters
- * @returns {number} The calculated flux proxy (proportional to count rate).
+ * Calculates the Flux Proxy.
+ * Flux Proxy = min(thetaDeg) * min(acceptanceAngleDeg)
+ * 
+ * @param {Array} divergences - List of aperture divergence objects containing thetaDeg and acceptanceAngle
+ * @returns {number} The calculated flux proxy value
  */
-function calculateFluxProxy(params) {
-    if (!params || typeof params.sourceSize !== 'number' || typeof params.sampleSize !== 'number' || typeof params.dOs !== 'number') {
-        throw new Error('Invalid input parameters: sourceSize, sampleSize, dOs required');
-    }
-    const { sourceSize, sampleSize, dOs } = params;
-    if (sourceSize <= 0 || sampleSize <= 0 || dOs <= 0) {
-        throw new RangeError('Sizes and distances must be positive');
-    }
-    const RO = sourceSize / 2;
-    const RS = sampleSize / 2;
-    return (RO * RO * RS * RS) / (dOs * dOs);
+function calculateFluxProxy(divergences) {
+    if (!divergences || divergences.length === 0) return 0;
+
+    // Filter out non-finite values to ensure correct Math.min calculation
+    const validThetas = divergences
+        .map(d => d.thetaDeg)
+        .filter(v => isFinite(v));
+
+    const validAcceptances = divergences
+        .map(d => {
+            // Convert acceptanceAngle (mm/m) to degrees for the proxy
+            // 1 mm/m = 0.001 rad. Angle = atan(size/pos) approx size/pos
+            // acceptanceAngleDeg = (acceptanceAngle / 1000) * (180 / Math.PI)
+            return (d.acceptanceAngle / 1000) * (180 / Math.PI);
+        })
+        .filter(v => isFinite(v));
+
+    if (validThetas.length === 0 || validAcceptances.length === 0) return 0;
+
+    const minTheta = Math.min(...validThetas);
+    const minAcceptance = Math.min(...validAcceptances);
+
+    return minTheta * minAcceptance;
 }
 
 // END module: flux.js
@@ -250,12 +258,16 @@ function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detectorDista
     // Per docs: θ_i = (SO - S_i) / (2 * position_i)  [mm/m]
     const divergences = constraints.map(c => {
         if (almostEqual(c.position, 0)) { return { theta: 0, id: c.id, size: c.size, pos: c.position }; }
-        const theta= (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
+        const theta = (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
+        const acceptanceAngle = c.size / c.position; // Aperture Acceptance angle [mm/m]
+
     return {
         theta,
         thetaDeg: 2* theta * 180 / Math.PI/1000,
         id: c.id, size: c.size,
-        pos: c.position
+        pos: c.position,
+        acceptanceAngle,
+        acceptanceAngleDeg:  acceptanceAngle * 180 / Math.PI / 1000
 };
     });
 
@@ -613,11 +625,12 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.5;
  */
 function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
-    const { umbra, isSampleConstraining } = calculateUmbra(config);
+    const umbraRes = calculateUmbra(config);
+    const { umbra, isSampleConstraining } = umbraRes;
     const { penumbra } = calculatePenumbra(config);
 
     // 2. Evaluate flux (Optimization Target 1)
-    const fluxProxy = calculateFluxProxy(config);
+    const fluxProxy = calculateFluxProxy(umbraRes.allDivergences);
 
     // 3. Score: flux penalized by umbra deviation from zero.
     // When umbra is near zero, score ≈ fluxProxy. When umbra is large, score is reduced.
@@ -1153,7 +1166,7 @@ function updateComputation() {
     let penumbraRes = calculatePenumbra(currentConfig);
     let beamWidthRes = calculateBeamWidth(currentConfig);
     let angularRes = calculateAngularSourceWidth(currentConfig);
-    let fluxProxyValue = calculateFluxProxy(currentConfig);
+    let fluxProxyValue = calculateFluxProxy(umbraRes.allDivergences);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
 
@@ -1186,6 +1199,7 @@ function updateComputation() {
                 <td>${d.id}</td>
                 <td>${d.pos.toFixed(3)}</td>
                 <td>${d.size.toFixed(3)}</td>
+                <td>${d.acceptanceAngleDeg ? d.acceptanceAngleDeg.toFixed(4) : 'N/A'}</td>
                 <td style="font-weight: ${isMax ? 'bold' : 'normal'}; color: ${isMax ? 'red' : 'black'}">
                     ${d.thetaDeg === Infinity ? '∞' : d.thetaDeg.toFixed(4)}
                 </td>
@@ -1498,7 +1512,7 @@ function runFullComputation(config) {
     const penumbraRes = calculatePenumbra(config);
     const beamWidthRes = calculateBeamWidth(config);
     const angularRes = calculateAngularSourceWidth(config);
-    const fluxProxy = calculateFluxProxy(config);
+    const fluxProxy = calculateFluxProxy(umbraRes.allDivergences);
     const evaluation = evaluateConfiguration(config);
     const optimized = findOptimalSlits(config);
 

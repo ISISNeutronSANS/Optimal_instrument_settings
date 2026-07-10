@@ -284,7 +284,7 @@ describe('App DOM Tests', () => {
         // And the values must match the ZOOM_8m computation.
         expect(mockElements.umbraResult.textContent).toBe('1.9065');
         expect(mockElements.penumbraResult.textContent).toBe('13.5923');
-        expect(mockElements.fluxProxyResult.textContent).toBe('8.281145');
+        expect(mockElements.fluxProxyResult.textContent).toBe('0.001033');
     });
 
     test('switching presets should update the results panel with different values', () => {

@@ -60,8 +60,6 @@ The implementation is intentionally self-contained: plain HTML, CSS and JavaScri
 If you edit any file under `js/`, regenerate the bundle (requires Node.js, no npm/webpack/vite):
 
 ```bash
-node tools/bundle.cjs
-# or
 npm run build:bundle
 ```
 
@@ -70,3 +68,8 @@ The committed `app.bundle.js` is always up to date, so end users never need to r
 ## Testing it
 
 The directory should contains comprehensive unit tests for the SANS slit optimizer calculations and display logic as described in the instructions in `TESTS.md`.
+The tests are run with:
+
+```bash
+npm test
+```

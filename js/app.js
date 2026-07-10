@@ -225,7 +225,7 @@ export function updateComputation() {
     let penumbraRes = calculatePenumbra(currentConfig);
     let beamWidthRes = calculateBeamWidth(currentConfig);
     let angularRes = calculateAngularSourceWidth(currentConfig);
-    let fluxProxyValue = calculateFluxProxy(currentConfig);
+    let fluxProxyValue = calculateFluxProxy(umbraRes.allDivergences);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
 
@@ -258,6 +258,7 @@ export function updateComputation() {
                 <td>${d.id}</td>
                 <td>${d.pos.toFixed(3)}</td>
                 <td>${d.size.toFixed(3)}</td>
+                <td>${d.acceptanceAngleDeg ? d.acceptanceAngleDeg.toFixed(4) : 'N/A'}</td>
                 <td style="font-weight: ${isMax ? 'bold' : 'normal'}; color: ${isMax ? 'red' : 'black'}">
                     ${d.thetaDeg === Infinity ? '∞' : d.thetaDeg.toFixed(4)}
                 </td>
@@ -570,7 +571,7 @@ export function runFullComputation(config) {
     const penumbraRes = calculatePenumbra(config);
     const beamWidthRes = calculateBeamWidth(config);
     const angularRes = calculateAngularSourceWidth(config);
-    const fluxProxy = calculateFluxProxy(config);
+    const fluxProxy = calculateFluxProxy(umbraRes.allDivergences);
     const evaluation = evaluateConfiguration(config);
     const optimized = findOptimalSlits(config);
 

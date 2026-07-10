@@ -50,12 +50,16 @@ export function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detect
     // Per docs: θ_i = (SO - S_i) / (2 * position_i)  [mm/m]
     const divergences = constraints.map(c => {
         if (almostEqual(c.position, 0)) { return { theta: 0, id: c.id, size: c.size, pos: c.position }; }
-        const theta= (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
+        const theta = (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
+        const acceptanceAngle = c.size / c.position; // Aperture Acceptance angle [mm/m]
+
     return {
         theta,
         thetaDeg: 2* theta * 180 / Math.PI/1000,
         id: c.id, size: c.size,
-        pos: c.position
+        pos: c.position,
+        acceptanceAngle,
+        acceptanceAngleDeg:  acceptanceAngle * 180 / Math.PI / 1000
 };
     });
 

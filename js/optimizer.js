@@ -17,11 +17,12 @@ const OPTIMAL_UMBRA_THRESHOLD = 0.5;
  */
 export function evaluateConfiguration(config) {
     // 1. Calculate core optical parameters
-    const { umbra, isSampleConstraining } = calculateUmbra(config);
+    const umbraRes = calculateUmbra(config);
+    const { umbra, isSampleConstraining } = umbraRes;
     const { penumbra } = calculatePenumbra(config);
 
     // 2. Evaluate flux (Optimization Target 1)
-    const fluxProxy = calculateFluxProxy(config);
+    const fluxProxy = calculateFluxProxy(umbraRes.allDivergences);
 
     // 3. Score: flux penalized by umbra deviation from zero.
     // When umbra is near zero, score ≈ fluxProxy. When umbra is large, score is reduced.
