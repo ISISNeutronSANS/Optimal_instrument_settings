@@ -1,39 +1,34 @@
 /** 
  * @module flux
+/** 
+ * @module flux
  * Implements phase-space scaling and count rate calculations for SANS.
  * Contains: calculateFluxProxy()
  */
 
-import { almostEqual } from './geometry.js';
-
 /**
- * Calculates the Flux Proxy.
- * Flux Proxy = min(thetaDeg) * min(acceptanceAngleDeg)
+ * Calculates the Flux Proxy based on the minimum phase volume.
+ * Phase Volume = (Slit Size + Source Size) / Distance_from_Source
  * 
- * @param {Array} divergences - List of aperture divergence objects containing thetaDeg and acceptanceAngle
- * @returns {number} The calculated flux proxy value
+ * @param {Array} divergences - List of aperture objects containing size and pos (distance from source)
+ * @returns {number} The minimum phase volume across all enabled apertures.
  */
 export function calculateFluxProxy(divergences) {
     if (!divergences || divergences.length === 0) return 0;
 
-    // Filter out non-finite values to ensure correct Math.min calculation
-    const validThetas = divergences
-        .map(d => d.thetaDeg)
-        .filter(v => isFinite(v));
-
-    const validAcceptances = divergences
+    const phaseVolumes = divergences
+        .filter(d => d.size > 0 && d.pos > 0)
         .map(d => {
-            // Convert acceptanceAngle (mm/m) to degrees for the proxy
-            // 1 mm/m = 0.001 rad. Angle = atan(size/pos) approx size/pos
-            // acceptanceAngleDeg = (acceptanceAngle / 1000) * (180 / Math.PI)
-            return (d.acceptanceAngle / 1000) * (180 / Math.PI);
+            // Based on the updated definition: (Slit Size + Source Size) / Distance
+            // Note: If sourceSize is not passed in the divergence object, 
+            // it must be handled via the config. 
+            // Assuming 'd' here represents a divergence record that includes the context.
+            return (d.size + (d.sourceSize)) / d.pos;
         })
-        .filter(v => isFinite(v));
+        .filter(v => isFinite(v) && v > 0);
 
-    if (validThetas.length === 0 || validAcceptances.length === 0) return 0;
+    if (phaseVolumes.length === 0) return 0;
 
-    const minTheta = Math.min(...validThetas);
-    const minAcceptance = Math.min(...validAcceptances);
+    return Math.min(...phaseVolumes);
 
-    return minTheta * minAcceptance;
 }

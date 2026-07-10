@@ -53,7 +53,8 @@ export function calculateUmbra({ slits = [], sourceSize, sampleSize, dOs, detect
         const theta = (sourceSize - c.size) / (2 * c.position); // Half-angle mm/m
         const acceptanceAngle = c.size / c.position; // Aperture Acceptance angle [mm/m]
 
-    return {
+        return {
+        sourceSize,
         theta,
         thetaDeg: 2* theta * 180 / Math.PI/1000,
         id: c.id, size: c.size,
