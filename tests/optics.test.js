@@ -3,7 +3,8 @@
  * Unit tests for Umbra and Penumbra calculations (from 05_umbra_penumbra.md & 07_algorithms.md).
  */
 
-import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth, calculateIdealSlitSize } from '../js/optics.js';
+import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth, calculateIdealSlitSize, calculateRMSBeamSize } from '../js/optics.js';
+
 
 describe('Optics Module Tests', () => {
     const zoom8mParams = {
@@ -87,5 +88,13 @@ describe('Optics Module Tests', () => {
         expect(calculateIdealSlitSize(10, 16, -1)).toBe(0);
         expect(calculateIdealSlitSize(10, 16, 20)).toBe(0);
         expect(calculateIdealSlitSize(10, -1, 5)).toBe(0);
+    });
+
+    test('should calculate RMS beam size accurately', () => {
+        // Test 1: a=2, b=7.7 -> 1/3 + 4.25 = 4.5833...
+        expect(calculateRMSBeamSize(2, 7.7)).toBeCloseTo(1 / 3 + 4.25, 2);
+
+        // Test 2: a=0, b=9.69 -> 3.91
+        expect(calculateRMSBeamSize(0, 9.69)).toBeCloseTo(3.91, 2);
     });
 });

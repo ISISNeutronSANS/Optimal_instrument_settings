@@ -212,3 +212,27 @@ export function calculateIdealSlitSize(sourceSize, zD, slitPosition) {
     }
     return sourceSize * (1 - slitPosition / zD);
 }
+
+/**
+* Calculates the Root Mean Square (RMS) beam size based on umbra and penumbra.
+* Formula: RMS = a^2/12 + |4/96 * (a - b) * (3a^2 + 2ab + b^2) / (b - a)|
+* where a is umbra size and b is penumbra size.
+* 
+* @param {number} umbra - Umbra size (a) in mm
+* @param {number} penumbra - Penumbra size (b) in mm
+* @returns {number} RMS beam size
+*/
+export function calculateRMSBeamSize(umbra, penumbra) {
+    const a = umbra;
+    const b = penumbra;
+
+    if (a === b) {
+        // Avoid division by zero. If a == b, the term (a-b)/(b-a) is -1.
+        return (a * a) / 12 + Math.abs((-4 / 96) * (3 * a * a + 2 * a * b + b * b));
+    }
+
+    const term1 = (a * a) / 12;
+    const term2 = Math.abs((4 / 96) * (a - b) * (3 * a * a + 2 * a * b + b * b) / (b - a));
+
+    return term1 + term2;
+}

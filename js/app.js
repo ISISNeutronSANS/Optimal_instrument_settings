@@ -7,8 +7,7 @@
 import { validateConfiguration } from './validation.js';
 import { calculateFluxProxy } from './flux.js';
 import { evaluateConfiguration, findOptimalSlits } from './optimizer.js';
-import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth } from './optics.js';
-import { presetToConfig } from './presets.js';
+import { calculateUmbra, calculatePenumbra, calculateBeamWidth, calculateAngularSourceWidth, calculateRMSBeamSize } from './optics.js'; import { presetToConfig } from './presets.js';
 import { ZOOM_PRESETS, loadPreset, listPresets } from './presets.js';
 import { computeRayDiagram, computeIrradianceProfile } from './visualization.js';
 
@@ -48,6 +47,7 @@ function getResultElements() {
         penumbra: document.getElementById('penumbraResult'),
         angularSource: document.getElementById('angularSourceResult'),
         BeamWidthAngle: document.getElementById('BeamWidthResult'),
+        rmsBeamSize: document.getElementById('rmsBeamSizeResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
@@ -225,6 +225,7 @@ export function updateComputation() {
     let penumbraRes = calculatePenumbra(currentConfig);
     let beamWidthRes = calculateBeamWidth(currentConfig);
     let angularRes = calculateAngularSourceWidth(currentConfig);
+    let rmsBeamSize = calculateRMSBeamSize(umbraRes.umbra, penumbraRes.penumbra);
     let fluxProxyValue = calculateFluxProxy(umbraRes.allDivergences);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
@@ -236,7 +237,9 @@ export function updateComputation() {
     
     if (results.penumbra && penumbraRes) {
         results.penumbra.textContent = safeToText(penumbraRes.penumbra);
+
     }
+    if (results.rmsBeamSize && rmsBeamSize) results.rmsBeamSize.textContent = safeToText(rmsBeamSize);
     if (results.angularSource && angularRes) results.angularSource.textContent = safeToText(angularRes.angularSourceDeg);
     if (results.BeamWidthAngle && beamWidthRes) results.BeamWidthAngle.textContent = safeToText(beamWidthRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
@@ -299,7 +302,7 @@ function runOptimization() {
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'angularSource', 'BeamWidthAngle', 'fluxProxy', 'status'];
+    const ids = ['umbra', 'penumbra', 'rmsBeamSize', 'angularSource', 'BeamWidthAngle', 'fluxProxy', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }

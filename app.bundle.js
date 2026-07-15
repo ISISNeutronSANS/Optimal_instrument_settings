@@ -419,6 +419,30 @@ function calculateIdealSlitSize(sourceSize, zD, slitPosition) {
     return sourceSize * (1 - slitPosition / zD);
 }
 
+/**
+* Calculates the Root Mean Square (RMS) beam size based on umbra and penumbra.
+* Formula: RMS = a^2/12 + |4/96 * (a - b) * (3a^2 + 2ab + b^2) / (b - a)|
+* where a is umbra size and b is penumbra size.
+* 
+* @param {number} umbra - Umbra size (a) in mm
+* @param {number} penumbra - Penumbra size (b) in mm
+* @returns {number} RMS beam size
+*/
+function calculateRMSBeamSize(umbra, penumbra) {
+    const a = umbra;
+    const b = penumbra;
+
+    if (a === b) {
+        // Avoid division by zero. If a == b, the term (a-b)/(b-a) is -1.
+        return (a * a) / 12 + Math.abs((-4 / 96) * (3 * a * a + 2 * a * b + b * b));
+    }
+
+    const term1 = (a * a) / 12;
+    const term2 = Math.abs((4 / 96) * (a - b) * (3 * a * a + 2 * a * b + b * b) / (b - a));
+
+    return term1 + term2;
+}
+
 // END module: optics.js
 
 // ============================================================
@@ -645,7 +669,7 @@ function evaluateConfiguration(config) {
     const umbraAbs = Math.abs(umbra || 0);
     let optimalStatus;
     if (umbraAbs <= OPTIMAL_UMBRA_THRESHOLD) {
-        optimalStatus = `Optimal condition met: Umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
+        optimalStatus = `PASS: Optimal condition met, umbra is near zero (${umbraAbs.toFixed(4)} mm).`;
     } else {
         optimalStatus = `Warning: Optimal condition not met. Umbra detected: ${umbraAbs.toFixed(4)} mm. Optimization recommended.`;
     }
@@ -960,7 +984,6 @@ function computeIrradianceProfile(config, samples = 81) {
 
 
 
-
 // Default configuration
 const DEFAULT_CONFIG = {
     sourceSize: 10.0,
@@ -997,6 +1020,7 @@ function getResultElements() {
         penumbra: document.getElementById('penumbraResult'),
         angularSource: document.getElementById('angularSourceResult'),
         BeamWidthAngle: document.getElementById('BeamWidthResult'),
+        rmsBeamSize: document.getElementById('rmsBeamSizeResult'),
         fluxProxy: document.getElementById('fluxProxyResult'),
         status: document.getElementById('statusResult'),
         svg: document.getElementById('svg-visualization'),
@@ -1174,6 +1198,7 @@ function updateComputation() {
     let penumbraRes = calculatePenumbra(currentConfig);
     let beamWidthRes = calculateBeamWidth(currentConfig);
     let angularRes = calculateAngularSourceWidth(currentConfig);
+    let rmsBeamSize = calculateRMSBeamSize(umbraRes.umbra, penumbraRes.penumbra);
     let fluxProxyValue = calculateFluxProxy(umbraRes.allDivergences);
     let evaluation = evaluateConfiguration(currentConfig);
     lastEvaluation = evaluation;
@@ -1185,7 +1210,9 @@ function updateComputation() {
     
     if (results.penumbra && penumbraRes) {
         results.penumbra.textContent = safeToText(penumbraRes.penumbra);
+
     }
+    if (results.rmsBeamSize && rmsBeamSize) results.rmsBeamSize.textContent = safeToText(rmsBeamSize);
     if (results.angularSource && angularRes) results.angularSource.textContent = safeToText(angularRes.angularSourceDeg);
     if (results.BeamWidthAngle && beamWidthRes) results.BeamWidthAngle.textContent = safeToText(beamWidthRes.viewAngleDeg);
     if (results.fluxProxy && fluxProxyValue) results.fluxProxy.textContent = safeToText(fluxProxyValue, 6);
@@ -1248,7 +1275,7 @@ function runOptimization() {
 
 function clearOutput() {
     const results = getResultElements();
-    const ids = ['umbra', 'penumbra', 'angularSource', 'BeamWidthAngle', 'fluxProxy', 'status'];
+    const ids = ['umbra', 'penumbra', 'rmsBeamSize', 'angularSource', 'BeamWidthAngle', 'fluxProxy', 'status'];
     for (const id of ids) {
         if (results[id]) results[id].textContent = 'N/A';
     }
